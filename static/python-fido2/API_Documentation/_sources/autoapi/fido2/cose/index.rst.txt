@@ -10,6 +10,7 @@ Attributes
 .. autoapisummary::
 
    fido2.cose.T_CoseKey
+   fido2.cose.ESP256_SPLIT_ARKG_PLACEHOLDER
 
 
 Classes
@@ -32,6 +33,8 @@ Classes
    fido2.cose.Ed448
    fido2.cose.RS1
    fido2.cose.ES256K
+   fido2.cose.ARKG_P256_PLACEHOLDER
+   fido2.cose.MLDSA44
 
 
 Module Contents
@@ -75,6 +78,7 @@ Module Contents
 
       :param public_key: Either an EC or RSA public key.
       :return: A CoseKey.
+      :raises TypeError: If the public key type does not match the algorithm.
 
 
 
@@ -112,7 +116,11 @@ Module Contents
       :staticmethod:
 
 
-      Get a list of all supported algorithm identifiers
+      Return the legacy registration algorithm preference list.
+
+      .. deprecated:: 2.3
+         Use ``fido2.server.DEFAULT_ALLOWED_ALGORITHMS`` for server defaults.
+         This list does not enumerate all supported verification algorithms.
 
 
 
@@ -159,6 +167,7 @@ Module Contents
 
       :param public_key: Either an EC or RSA public key.
       :return: A CoseKey.
+      :raises TypeError: If the public key type does not match the algorithm.
 
 
 
@@ -222,6 +231,7 @@ Module Contents
 
       :param public_key: Either an EC or RSA public key.
       :return: A CoseKey.
+      :raises TypeError: If the public key type does not match the algorithm.
 
 
 
@@ -274,6 +284,7 @@ Module Contents
 
       :param public_key: Either an EC or RSA public key.
       :return: A CoseKey.
+      :raises TypeError: If the public key type does not match the algorithm.
 
 
 
@@ -326,6 +337,7 @@ Module Contents
 
       :param public_key: Either an EC or RSA public key.
       :return: A CoseKey.
+      :raises TypeError: If the public key type does not match the algorithm.
 
 
 
@@ -362,6 +374,7 @@ Module Contents
 
       :param public_key: Either an EC or RSA public key.
       :return: A CoseKey.
+      :raises TypeError: If the public key type does not match the algorithm.
 
 
 
@@ -398,6 +411,7 @@ Module Contents
 
       :param public_key: Either an EC or RSA public key.
       :return: A CoseKey.
+      :raises TypeError: If the public key type does not match the algorithm.
 
 
 
@@ -450,6 +464,7 @@ Module Contents
 
       :param public_key: Either an EC or RSA public key.
       :return: A CoseKey.
+      :raises TypeError: If the public key type does not match the algorithm.
 
 
 
@@ -486,6 +501,7 @@ Module Contents
 
       :param public_key: Either an EC or RSA public key.
       :return: A CoseKey.
+      :raises TypeError: If the public key type does not match the algorithm.
 
 
 
@@ -522,6 +538,94 @@ Module Contents
 
       :param public_key: Either an EC or RSA public key.
       :return: A CoseKey.
+      :raises TypeError: If the public key type does not match the algorithm.
+
+
+
+.. py:data:: ESP256_SPLIT_ARKG_PLACEHOLDER
+   :value: -65539
+
+
+.. py:class:: ARKG_P256_PLACEHOLDER
+
+   Bases: :py:obj:`CoseKey`
+
+
+   https://www.ietf.org/archive/id/draft-bradleylundberg-cfrg-arkg-11.html#ARKG-P256
+
+   The identifier ARKG-P256 represents the following ARKG instance:
+
+       BL: Elliptic curve addition as described in Section 3.1 with the parameters:
+
+           crv: The NIST curve secp256r1 [SEC2].
+
+           hash-to-crv-suite: P256_XMD:SHA-256_SSWU_RO_ [RFC9380].
+
+           DST_ext: 'ARKG-P256'.
+
+       KEM: ECDH as described in Section 3.3 with the parameters:
+
+           crv: The NIST curve secp256r1 [SEC2].
+
+           Hash: SHA-256 [FIPS 180-4].
+
+           hash-to-crv-suite: P256_XMD:SHA-256_SSWU_RO_ [RFC9380].
+
+           DST_ext: 'ARKG-P256'.
+
+
+   .. py:attribute:: ALGORITHM
+      :value: -65700
+
+
+
+   .. py:property:: pk_bl
+      :type: CoseKey
+
+
+
+   .. py:property:: pk_kem
+      :type: CoseKey
+
+
+
+   .. py:method:: derive_public_key(ikm, ctx)
+
+
+.. py:class:: MLDSA44
+
+   Bases: :py:obj:`CoseKey`
+
+
+   A COSE formatted public key.
+
+   :param _: The COSE key paramters.
+   :cvar ALGORITHM: COSE algorithm identifier.
+
+
+   .. py:attribute:: ALGORITHM
+      :value: -48
+
+
+
+   .. py:method:: verify(message, signature)
+
+      Validates a digital signature over a given message.
+
+      :param message: The message which was signed.
+      :param signature: The signature to check.
+
+
+
+   .. py:method:: from_cryptography_key(public_key)
+      :classmethod:
+
+
+      Converts a PublicKey object from Cryptography into a COSE key.
+
+      :param public_key: Either an EC or RSA public key.
+      :return: A CoseKey.
+      :raises TypeError: If the public key type does not match the algorithm.
 
 
 

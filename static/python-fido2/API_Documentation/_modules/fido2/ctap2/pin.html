@@ -5,18 +5,18 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>fido2.ctap2.pin &mdash; python-fido2 2.0.0 documentation</title>
+  <title>fido2.ctap2.pin &mdash; python-fido2 2.3.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/graphviz.css?v=4ae1632d" />
 
   
     <link rel="shortcut icon" href="../../../_static/favicon.ico"/>
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=51b770b3"></script>
-      <script src="../../../_static/doctools.js?v=9bcbadda"></script>
-      <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../../../_static/documentation_options.js?v=c3c8ae58"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" /> 
@@ -86,7 +86,7 @@
 <span class="c1">#       with the distribution.</span>
 <span class="c1">#</span>
 <span class="c1"># THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS</span>
-<span class="c1"># &quot;AS IS&quot; AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT</span>
+<span class="c1"># "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT</span>
 <span class="c1"># LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS</span>
 <span class="c1"># FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE</span>
 <span class="c1"># COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,</span>
@@ -108,7 +108,6 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">threading</span><span class="w"> </span><span class="kn">import</span> <span class="n">Event</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">ClassVar</span><span class="p">,</span> <span class="n">Mapping</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.hazmat.backends</span><span class="w"> </span><span class="kn">import</span> <span class="n">default_backend</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.hazmat.primitives</span><span class="w"> </span><span class="kn">import</span> <span class="n">hashes</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.hazmat.primitives.asymmetric</span><span class="w"> </span><span class="kn">import</span> <span class="n">ec</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.hazmat.primitives.ciphers</span><span class="w"> </span><span class="kn">import</span> <span class="n">Cipher</span><span class="p">,</span> <span class="n">algorithms</span><span class="p">,</span> <span class="n">modes</span>
@@ -123,13 +122,13 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_pad_pin</span><span class="p">(</span><span class="n">pin</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">pin</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;PIN of wrong type, expecting </span><span class="si">{</span><span class="nb">str</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"PIN of wrong type, expecting </span><span class="si">{</span><span class="nb">str</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">pin</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">4</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;PIN must be &gt;= 4 characters&quot;</span><span class="p">)</span>
-    <span class="n">pin_padded</span> <span class="o">=</span> <span class="n">pin</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span><span class="o">.</span><span class="n">ljust</span><span class="p">(</span><span class="mi">64</span><span class="p">,</span> <span class="sa">b</span><span class="s2">&quot;</span><span class="se">\0</span><span class="s2">&quot;</span><span class="p">)</span>
-    <span class="n">pin_padded</span> <span class="o">+=</span> <span class="sa">b</span><span class="s2">&quot;</span><span class="se">\0</span><span class="s2">&quot;</span> <span class="o">*</span> <span class="p">(</span><span class="o">-</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">pin_padded</span><span class="p">)</span> <span class="o">-</span> <span class="mi">16</span><span class="p">)</span> <span class="o">%</span> <span class="mi">16</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"PIN must be &gt;= 4 characters"</span><span class="p">)</span>
+    <span class="n">pin_padded</span> <span class="o">=</span> <span class="n">pin</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span><span class="o">.</span><span class="n">ljust</span><span class="p">(</span><span class="mi">64</span><span class="p">,</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\0</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">pin_padded</span> <span class="o">+=</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\0</span><span class="s2">"</span> <span class="o">*</span> <span class="p">(</span><span class="o">-</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">pin_padded</span><span class="p">)</span> <span class="o">-</span> <span class="mi">16</span><span class="p">)</span> <span class="o">%</span> <span class="mi">16</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">pin_padded</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">255</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;PIN must be &lt;= 255 bytes&quot;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"PIN must be &lt;= 255 bytes"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">pin_padded</span>
 
 
@@ -142,39 +141,39 @@
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.PinProtocol.encapsulate">[docs]</a>
     <span class="nd">@abc</span><span class="o">.</span><span class="n">abstractmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">encapsulate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">peer_cose_key</span><span class="p">:</span> <span class="n">CoseKey</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="nb">bytes</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Generates an encapsulation of the public key.</span>
+<span class="w">        </span><span class="sd">"""Generates an encapsulation of the public key.</span>
 <span class="sd">        Returns the message to transmit and the shared secret.</span>
-<span class="sd">        &quot;&quot;&quot;</span></div>
+<span class="sd">        """</span></div>
 
 
 <div class="viewcode-block" id="PinProtocol.encrypt">
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.PinProtocol.encrypt">[docs]</a>
     <span class="nd">@abc</span><span class="o">.</span><span class="n">abstractmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">encrypt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">plaintext</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Encrypts data&quot;&quot;&quot;</span></div>
+<span class="w">        </span><span class="sd">"""Encrypts data"""</span></div>
 
 
 <div class="viewcode-block" id="PinProtocol.decrypt">
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.PinProtocol.decrypt">[docs]</a>
     <span class="nd">@abc</span><span class="o">.</span><span class="n">abstractmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">decrypt</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">ciphertext</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Decrypts encrypted data&quot;&quot;&quot;</span></div>
+<span class="w">        </span><span class="sd">"""Decrypts encrypted data"""</span></div>
 
 
 <div class="viewcode-block" id="PinProtocol.authenticate">
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.PinProtocol.authenticate">[docs]</a>
     <span class="nd">@abc</span><span class="o">.</span><span class="n">abstractmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">authenticate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Computes a MAC of the given message.&quot;&quot;&quot;</span></div>
+<span class="w">        </span><span class="sd">"""Computes a MAC of the given message."""</span></div>
 
 
 <div class="viewcode-block" id="PinProtocol.validate_token">
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.PinProtocol.validate_token">[docs]</a>
     <span class="nd">@abc</span><span class="o">.</span><span class="n">abstractmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">validate_token</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Validates that a token is well-formed.</span>
+<span class="w">        </span><span class="sd">"""Validates that a token is well-formed.</span>
 <span class="sd">        Returns the token, or if invalid, raises a ValueError.</span>
-<span class="sd">        &quot;&quot;&quot;</span></div>
+<span class="sd">        """</span></div>
 </div>
 
 
@@ -188,15 +187,15 @@
 <div class="viewcode-block" id="PinProtocolV1">
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.PinProtocolV1">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">PinProtocolV1</span><span class="p">(</span><span class="n">PinProtocol</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Implementation of the CTAP2 PIN/UV protocol v1.</span>
+<span class="w">    </span><span class="sd">"""Implementation of the CTAP2 PIN/UV protocol v1.</span>
 
 <span class="sd">    :param ctap: An instance of a CTAP2 object.</span>
 <span class="sd">    :cvar VERSION: The version number of the PIV/UV protocol.</span>
 <span class="sd">    :cvar IV: An all-zero IV used for some cryptographic operations.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
     <span class="n">VERSION</span> <span class="o">=</span> <span class="mi">1</span>
-    <span class="n">IV</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">&quot;</span><span class="se">\x00</span><span class="s2">&quot;</span> <span class="o">*</span> <span class="mi">16</span>
+    <span class="n">IV</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\x00</span><span class="s2">"</span> <span class="o">*</span> <span class="mi">16</span>
 
 <div class="viewcode-block" id="PinProtocolV1.kdf">
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.PinProtocolV1.kdf">[docs]</a>
@@ -207,12 +206,11 @@
 <div class="viewcode-block" id="PinProtocolV1.encapsulate">
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.PinProtocolV1.encapsulate">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">encapsulate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">peer_cose_key</span><span class="p">):</span>
-        <span class="n">be</span> <span class="o">=</span> <span class="n">default_backend</span><span class="p">()</span>
-        <span class="n">sk</span> <span class="o">=</span> <span class="n">ec</span><span class="o">.</span><span class="n">generate_private_key</span><span class="p">(</span><span class="n">ec</span><span class="o">.</span><span class="n">SECP256R1</span><span class="p">(),</span> <span class="n">be</span><span class="p">)</span>
+        <span class="n">sk</span> <span class="o">=</span> <span class="n">ec</span><span class="o">.</span><span class="n">generate_private_key</span><span class="p">(</span><span class="n">ec</span><span class="o">.</span><span class="n">SECP256R1</span><span class="p">())</span>
         <span class="n">pn</span> <span class="o">=</span> <span class="n">sk</span><span class="o">.</span><span class="n">public_key</span><span class="p">()</span><span class="o">.</span><span class="n">public_numbers</span><span class="p">()</span>
         <span class="n">key_agreement</span> <span class="o">=</span> <span class="p">{</span>
             <span class="mi">1</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
-            <span class="mi">3</span><span class="p">:</span> <span class="o">-</span><span class="mi">25</span><span class="p">,</span>  <span class="c1"># Per the spec, &quot;although this is NOT the algorithm actually used&quot;</span>
+            <span class="mi">3</span><span class="p">:</span> <span class="o">-</span><span class="mi">25</span><span class="p">,</span>  <span class="c1"># Per the spec, "although this is NOT the algorithm actually used"</span>
             <span class="o">-</span><span class="mi">1</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
             <span class="o">-</span><span class="mi">2</span><span class="p">:</span> <span class="n">int2bytes</span><span class="p">(</span><span class="n">pn</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="mi">32</span><span class="p">),</span>
             <span class="o">-</span><span class="mi">3</span><span class="p">:</span> <span class="n">int2bytes</span><span class="p">(</span><span class="n">pn</span><span class="o">.</span><span class="n">y</span><span class="p">,</span> <span class="mi">32</span><span class="p">),</span>
@@ -220,14 +218,13 @@
 
         <span class="n">x</span> <span class="o">=</span> <span class="n">bytes2int</span><span class="p">(</span><span class="n">peer_cose_key</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">])</span>
         <span class="n">y</span> <span class="o">=</span> <span class="n">bytes2int</span><span class="p">(</span><span class="n">peer_cose_key</span><span class="p">[</span><span class="o">-</span><span class="mi">3</span><span class="p">])</span>
-        <span class="n">pk</span> <span class="o">=</span> <span class="n">ec</span><span class="o">.</span><span class="n">EllipticCurvePublicNumbers</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">ec</span><span class="o">.</span><span class="n">SECP256R1</span><span class="p">())</span><span class="o">.</span><span class="n">public_key</span><span class="p">(</span><span class="n">be</span><span class="p">)</span>
+        <span class="n">pk</span> <span class="o">=</span> <span class="n">ec</span><span class="o">.</span><span class="n">EllipticCurvePublicNumbers</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">ec</span><span class="o">.</span><span class="n">SECP256R1</span><span class="p">())</span><span class="o">.</span><span class="n">public_key</span><span class="p">()</span>
         <span class="n">shared_secret</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">kdf</span><span class="p">(</span><span class="n">sk</span><span class="o">.</span><span class="n">exchange</span><span class="p">(</span><span class="n">ec</span><span class="o">.</span><span class="n">ECDH</span><span class="p">(),</span> <span class="n">pk</span><span class="p">))</span>  <span class="c1"># x-coordinate, 32b</span>
         <span class="k">return</span> <span class="n">key_agreement</span><span class="p">,</span> <span class="n">shared_secret</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_get_cipher_v1</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">secret</span><span class="p">):</span>
-        <span class="n">be</span> <span class="o">=</span> <span class="n">default_backend</span><span class="p">()</span>
-        <span class="k">return</span> <span class="n">Cipher</span><span class="p">(</span><span class="n">algorithms</span><span class="o">.</span><span class="n">AES</span><span class="p">(</span><span class="n">secret</span><span class="p">),</span> <span class="n">modes</span><span class="o">.</span><span class="n">CBC</span><span class="p">(</span><span class="n">PinProtocolV1</span><span class="o">.</span><span class="n">IV</span><span class="p">),</span> <span class="n">be</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">Cipher</span><span class="p">(</span><span class="n">algorithms</span><span class="o">.</span><span class="n">AES</span><span class="p">(</span><span class="n">secret</span><span class="p">),</span> <span class="n">modes</span><span class="o">.</span><span class="n">CBC</span><span class="p">(</span><span class="n">PinProtocolV1</span><span class="o">.</span><span class="n">IV</span><span class="p">))</span>
 
 <div class="viewcode-block" id="PinProtocolV1.encrypt">
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.PinProtocolV1.encrypt">[docs]</a>
@@ -255,7 +252,7 @@
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.PinProtocolV1.validate_token">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">validate_token</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">token</span><span class="p">):</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">token</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="mi">32</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;PIN/UV token must be 16 or 32 bytes&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"PIN/UV token must be 16 or 32 bytes"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">token</span></div>
 </div>
 
@@ -264,42 +261,38 @@
 <div class="viewcode-block" id="PinProtocolV2">
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.PinProtocolV2">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">PinProtocolV2</span><span class="p">(</span><span class="n">PinProtocolV1</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Implementation of the CTAP2 PIN/UV protocol v2.</span>
+<span class="w">    </span><span class="sd">"""Implementation of the CTAP2 PIN/UV protocol v2.</span>
 
 <span class="sd">    :param ctap: An instance of a CTAP2 object.</span>
 <span class="sd">    :cvar VERSION: The version number of the PIV/UV protocol.</span>
 <span class="sd">    :cvar IV: An all-zero IV used for some cryptographic operations.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
     <span class="n">VERSION</span> <span class="o">=</span> <span class="mi">2</span>
-    <span class="n">HKDF_SALT</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">&quot;</span><span class="se">\x00</span><span class="s2">&quot;</span> <span class="o">*</span> <span class="mi">32</span>
-    <span class="n">HKDF_INFO_HMAC</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">&quot;CTAP2 HMAC key&quot;</span>
-    <span class="n">HKDF_INFO_AES</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">&quot;CTAP2 AES key&quot;</span>
+    <span class="n">HKDF_SALT</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\x00</span><span class="s2">"</span> <span class="o">*</span> <span class="mi">32</span>
+    <span class="n">HKDF_INFO_HMAC</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"CTAP2 HMAC key"</span>
+    <span class="n">HKDF_INFO_AES</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"CTAP2 AES key"</span>
 
 <div class="viewcode-block" id="PinProtocolV2.kdf">
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.PinProtocolV2.kdf">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">kdf</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">z</span><span class="p">):</span>
-        <span class="n">be</span> <span class="o">=</span> <span class="n">default_backend</span><span class="p">()</span>
         <span class="n">hmac_key</span> <span class="o">=</span> <span class="n">HKDF</span><span class="p">(</span>
             <span class="n">algorithm</span><span class="o">=</span><span class="n">hashes</span><span class="o">.</span><span class="n">SHA256</span><span class="p">(),</span>
             <span class="n">length</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span>
             <span class="n">salt</span><span class="o">=</span><span class="n">PinProtocolV2</span><span class="o">.</span><span class="n">HKDF_SALT</span><span class="p">,</span>
             <span class="n">info</span><span class="o">=</span><span class="n">PinProtocolV2</span><span class="o">.</span><span class="n">HKDF_INFO_HMAC</span><span class="p">,</span>
-            <span class="n">backend</span><span class="o">=</span><span class="n">be</span><span class="p">,</span>
         <span class="p">)</span><span class="o">.</span><span class="n">derive</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
         <span class="n">aes_key</span> <span class="o">=</span> <span class="n">HKDF</span><span class="p">(</span>
             <span class="n">algorithm</span><span class="o">=</span><span class="n">hashes</span><span class="o">.</span><span class="n">SHA256</span><span class="p">(),</span>
             <span class="n">length</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span>
             <span class="n">salt</span><span class="o">=</span><span class="n">PinProtocolV2</span><span class="o">.</span><span class="n">HKDF_SALT</span><span class="p">,</span>
             <span class="n">info</span><span class="o">=</span><span class="n">PinProtocolV2</span><span class="o">.</span><span class="n">HKDF_INFO_AES</span><span class="p">,</span>
-            <span class="n">backend</span><span class="o">=</span><span class="n">be</span><span class="p">,</span>
         <span class="p">)</span><span class="o">.</span><span class="n">derive</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">hmac_key</span> <span class="o">+</span> <span class="n">aes_key</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_get_cipher_v2</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">secret</span><span class="p">,</span> <span class="n">iv</span><span class="p">):</span>
-        <span class="n">be</span> <span class="o">=</span> <span class="n">default_backend</span><span class="p">()</span>
-        <span class="k">return</span> <span class="n">Cipher</span><span class="p">(</span><span class="n">algorithms</span><span class="o">.</span><span class="n">AES</span><span class="p">(</span><span class="n">secret</span><span class="p">),</span> <span class="n">modes</span><span class="o">.</span><span class="n">CBC</span><span class="p">(</span><span class="n">iv</span><span class="p">),</span> <span class="n">be</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">Cipher</span><span class="p">(</span><span class="n">algorithms</span><span class="o">.</span><span class="n">AES</span><span class="p">(</span><span class="n">secret</span><span class="p">),</span> <span class="n">modes</span><span class="o">.</span><span class="n">CBC</span><span class="p">(</span><span class="n">iv</span><span class="p">))</span>
 
 <div class="viewcode-block" id="PinProtocolV2.encrypt">
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.PinProtocolV2.encrypt">[docs]</a>
@@ -333,7 +326,7 @@
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.PinProtocolV2.validate_token">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">validate_token</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">token</span><span class="p">):</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">token</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">32</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;PIN/UV token must be 32 bytes&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"PIN/UV token must be 32 bytes"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">token</span></div>
 </div>
 
@@ -342,13 +335,13 @@
 <div class="viewcode-block" id="ClientPin">
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.ClientPin">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">ClientPin</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Implementation of the CTAP2 Client PIN API.</span>
+<span class="w">    </span><span class="sd">"""Implementation of the CTAP2 Client PIN API.</span>
 
 <span class="sd">    :param ctap: An instance of a CTAP2 object.</span>
 <span class="sd">    :param protocol: An optional instance of a PinUvAuthProtocol object. If None is</span>
 <span class="sd">        provided then the latest protocol supported by both library and Authenticator</span>
 <span class="sd">        will be used.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
     <span class="n">PROTOCOLS</span> <span class="o">=</span> <span class="p">[</span><span class="n">PinProtocolV2</span><span class="p">,</span> <span class="n">PinProtocolV1</span><span class="p">]</span>
 
@@ -394,20 +387,20 @@
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.ClientPin.is_supported">[docs]</a>
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">is_supported</span><span class="p">(</span><span class="n">info</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Checks if ClientPin functionality is supported.</span>
+<span class="w">        </span><span class="sd">"""Checks if ClientPin functionality is supported.</span>
 
 <span class="sd">        Note that the ClientPin function is still usable without support for client</span>
 <span class="sd">        PIN functionality, as UV token may still be supported.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="s2">&quot;clientPin&quot;</span> <span class="ow">in</span> <span class="n">info</span><span class="o">.</span><span class="n">options</span></div>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="s2">"clientPin"</span> <span class="ow">in</span> <span class="n">info</span><span class="o">.</span><span class="n">options</span></div>
 
 
 <div class="viewcode-block" id="ClientPin.is_token_supported">
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.ClientPin.is_token_supported">[docs]</a>
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">is_token_supported</span><span class="p">(</span><span class="n">info</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Checks if pinUvAuthToken is supported.&quot;&quot;&quot;</span>
-        <span class="k">return</span> <span class="n">info</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;pinUvAuthToken&quot;</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span></div>
+<span class="w">        </span><span class="sd">"""Checks if pinUvAuthToken is supported."""</span>
+        <span class="k">return</span> <span class="n">info</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"pinUvAuthToken"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ctap</span><span class="p">:</span> <span class="n">Ctap2</span><span class="p">,</span> <span class="n">protocol</span><span class="p">:</span> <span class="n">PinProtocol</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
@@ -418,7 +411,7 @@
                     <span class="bp">self</span><span class="o">.</span><span class="n">protocol</span><span class="p">:</span> <span class="n">PinProtocol</span> <span class="o">=</span> <span class="n">proto</span><span class="p">()</span>
                     <span class="k">break</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;No compatible PIN/UV protocols supported!&quot;</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"No compatible PIN/UV protocols supported!"</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">protocol</span> <span class="o">=</span> <span class="n">protocol</span>
 
@@ -438,22 +431,22 @@
         <span class="n">permissions</span><span class="p">:</span> <span class="n">ClientPin</span><span class="o">.</span><span class="n">PERMISSION</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">permissions_rpid</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get a PIN/UV token from the authenticator using PIN.</span>
+<span class="w">        </span><span class="sd">"""Get a PIN/UV token from the authenticator using PIN.</span>
 
 <span class="sd">        :param pin: The PIN of the authenticator.</span>
 <span class="sd">        :param permissions: The permissions to associate with the token.</span>
 <span class="sd">        :param permissions_rpid: The permissions RPID to associate with the token.</span>
 <span class="sd">        :return: A PIN/UV token.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">ClientPin</span><span class="o">.</span><span class="n">is_supported</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ctap</span><span class="o">.</span><span class="n">info</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Authenticator does not support get_pin_token&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Authenticator does not support get_pin_token"</span><span class="p">)</span>
 
         <span class="n">key_agreement</span><span class="p">,</span> <span class="n">shared_secret</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_shared_secret</span><span class="p">()</span>
 
         <span class="n">pin_hash</span> <span class="o">=</span> <span class="n">sha256</span><span class="p">(</span><span class="n">pin</span><span class="o">.</span><span class="n">encode</span><span class="p">())[:</span><span class="mi">16</span><span class="p">]</span>
         <span class="n">pin_hash_enc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">protocol</span><span class="o">.</span><span class="n">encrypt</span><span class="p">(</span><span class="n">shared_secret</span><span class="p">,</span> <span class="n">pin_hash</span><span class="p">)</span>
 
-        <span class="k">if</span> <span class="n">ClientPin</span><span class="o">.</span><span class="n">is_token_supported</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ctap</span><span class="o">.</span><span class="n">info</span><span class="p">)</span> <span class="ow">and</span> <span class="n">permissions</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">ClientPin</span><span class="o">.</span><span class="n">is_token_supported</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ctap</span><span class="o">.</span><span class="n">info</span><span class="p">)</span> <span class="ow">and</span> <span class="n">permissions</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">cmd</span> <span class="o">=</span> <span class="n">ClientPin</span><span class="o">.</span><span class="n">CMD</span><span class="o">.</span><span class="n">GET_TOKEN_USING_PIN</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">cmd</span> <span class="o">=</span> <span class="n">ClientPin</span><span class="o">.</span><span class="n">CMD</span><span class="o">.</span><span class="n">GET_TOKEN_USING_PIN_LEGACY</span>
@@ -470,7 +463,7 @@
             <span class="n">permissions_rpid</span><span class="o">=</span><span class="n">permissions_rpid</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="n">pin_token_enc</span> <span class="o">=</span> <span class="n">resp</span><span class="p">[</span><span class="n">ClientPin</span><span class="o">.</span><span class="n">RESULT</span><span class="o">.</span><span class="n">PIN_UV_TOKEN</span><span class="p">]</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Got PIN token for permissions: </span><span class="si">{</span><span class="n">permissions</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Got PIN token for permissions: </span><span class="si">{</span><span class="n">permissions</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">protocol</span><span class="o">.</span><span class="n">validate_token</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">protocol</span><span class="o">.</span><span class="n">decrypt</span><span class="p">(</span><span class="n">shared_secret</span><span class="p">,</span> <span class="n">pin_token_enc</span><span class="p">)</span>
         <span class="p">)</span></div>
@@ -485,7 +478,7 @@
         <span class="n">event</span><span class="p">:</span> <span class="n">Event</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">on_keepalive</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">int</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get a PIN/UV token from the authenticator using built-in UV.</span>
+<span class="w">        </span><span class="sd">"""Get a PIN/UV token from the authenticator using built-in UV.</span>
 
 <span class="sd">        :param permissions: The permissions to associate with the token.</span>
 <span class="sd">        :param permissions_rpid: The permissions RPID to associate with the token.</span>
@@ -495,9 +488,9 @@
 <span class="sd">            from the authenticator. The function is only called once for</span>
 <span class="sd">            consecutive keep-alive messages with the same status.</span>
 <span class="sd">        :return: A PIN/UV token.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">ClientPin</span><span class="o">.</span><span class="n">is_token_supported</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ctap</span><span class="o">.</span><span class="n">info</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Authenticator does not support get_uv_token&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Authenticator does not support get_uv_token"</span><span class="p">)</span>
 
         <span class="n">key_agreement</span><span class="p">,</span> <span class="n">shared_secret</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_shared_secret</span><span class="p">()</span>
 
@@ -512,7 +505,7 @@
         <span class="p">)</span>
 
         <span class="n">pin_token_enc</span> <span class="o">=</span> <span class="n">resp</span><span class="p">[</span><span class="n">ClientPin</span><span class="o">.</span><span class="n">RESULT</span><span class="o">.</span><span class="n">PIN_UV_TOKEN</span><span class="p">]</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Got UV token for permissions: </span><span class="si">{</span><span class="n">permissions</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Got UV token for permissions: </span><span class="si">{</span><span class="n">permissions</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">protocol</span><span class="o">.</span><span class="n">validate_token</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">protocol</span><span class="o">.</span><span class="n">decrypt</span><span class="p">(</span><span class="n">shared_secret</span><span class="p">,</span> <span class="n">pin_token_enc</span><span class="p">)</span>
         <span class="p">)</span></div>
@@ -521,11 +514,11 @@
 <div class="viewcode-block" id="ClientPin.get_pin_retries">
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.ClientPin.get_pin_retries">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_pin_retries</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get the number of PIN retries remaining.</span>
+<span class="w">        </span><span class="sd">"""Get the number of PIN retries remaining.</span>
 
 <span class="sd">        :return: A tuple of the number of PIN attempts remaining until the</span>
 <span class="sd">        authenticator is locked, and the power cycle state, if available.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="n">resp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ctap</span><span class="o">.</span><span class="n">client_pin</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">protocol</span><span class="o">.</span><span class="n">VERSION</span><span class="p">,</span> <span class="n">ClientPin</span><span class="o">.</span><span class="n">CMD</span><span class="o">.</span><span class="n">GET_PIN_RETRIES</span>
         <span class="p">)</span>
@@ -538,11 +531,11 @@
 <div class="viewcode-block" id="ClientPin.get_uv_retries">
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.ClientPin.get_uv_retries">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_uv_retries</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get the number of UV retries remaining.</span>
+<span class="w">        </span><span class="sd">"""Get the number of UV retries remaining.</span>
 
 <span class="sd">        :return: A tuple of the number of UV attempts remaining until the</span>
 <span class="sd">        authenticator is locked, and the power cycle state, if available.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="n">resp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ctap</span><span class="o">.</span><span class="n">client_pin</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">protocol</span><span class="o">.</span><span class="n">VERSION</span><span class="p">,</span> <span class="n">ClientPin</span><span class="o">.</span><span class="n">CMD</span><span class="o">.</span><span class="n">GET_UV_RETRIES</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">resp</span><span class="p">[</span><span class="n">ClientPin</span><span class="o">.</span><span class="n">RESULT</span><span class="o">.</span><span class="n">UV_RETRIES</span><span class="p">]</span></div>
 
@@ -550,15 +543,15 @@
 <div class="viewcode-block" id="ClientPin.set_pin">
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.ClientPin.set_pin">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">set_pin</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pin</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Set the PIN of the autenticator.</span>
+<span class="w">        </span><span class="sd">"""Set the PIN of the autenticator.</span>
 
 <span class="sd">        This only works when no PIN is set. To change the PIN when set, use</span>
 <span class="sd">        change_pin.</span>
 
 <span class="sd">        :param pin: A PIN to set.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">ClientPin</span><span class="o">.</span><span class="n">is_supported</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ctap</span><span class="o">.</span><span class="n">info</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Authenticator does not support ClientPin&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Authenticator does not support ClientPin"</span><span class="p">)</span>
 
         <span class="n">key_agreement</span><span class="p">,</span> <span class="n">shared_secret</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_shared_secret</span><span class="p">()</span>
 
@@ -571,22 +564,22 @@
             <span class="n">new_pin_enc</span><span class="o">=</span><span class="n">pin_enc</span><span class="p">,</span>
             <span class="n">pin_uv_param</span><span class="o">=</span><span class="n">pin_uv_param</span><span class="p">,</span>
         <span class="p">)</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;PIN has been set&quot;</span><span class="p">)</span></div>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"PIN has been set"</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="ClientPin.change_pin">
 <a class="viewcode-back" href="../../../autoapi/fido2/ctap2/pin/index.html#fido2.client.ClientPin.change_pin">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">change_pin</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">old_pin</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">new_pin</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Change the PIN of the authenticator.</span>
+<span class="w">        </span><span class="sd">"""Change the PIN of the authenticator.</span>
 
 <span class="sd">        This only works when a PIN is already set. If no PIN is set, use</span>
 <span class="sd">        set_pin.</span>
 
 <span class="sd">        :param old_pin: The currently set PIN.</span>
 <span class="sd">        :param new_pin: The new PIN to set.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">ClientPin</span><span class="o">.</span><span class="n">is_supported</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ctap</span><span class="o">.</span><span class="n">info</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Authenticator does not support ClientPin&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Authenticator does not support ClientPin"</span><span class="p">)</span>
 
         <span class="n">key_agreement</span><span class="p">,</span> <span class="n">shared_secret</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_shared_secret</span><span class="p">()</span>
 
@@ -604,7 +597,7 @@
             <span class="n">new_pin_enc</span><span class="o">=</span><span class="n">new_pin_enc</span><span class="p">,</span>
             <span class="n">pin_uv_param</span><span class="o">=</span><span class="n">pin_uv_param</span><span class="p">,</span>
         <span class="p">)</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;PIN has been changed&quot;</span><span class="p">)</span></div>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"PIN has been changed"</span><span class="p">)</span></div>
 </div>
 
 </pre></div>
