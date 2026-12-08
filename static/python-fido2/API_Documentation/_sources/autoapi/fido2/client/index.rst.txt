@@ -112,6 +112,7 @@ Package Contents
 
       :param public_key: Either an EC or RSA public key.
       :return: A CoseKey.
+      :raises TypeError: If the public key type does not match the algorithm.
 
 
 
@@ -1159,9 +1160,27 @@ Package Contents
 
 
 
+   .. py:attribute:: enc_cred_store_state
+      :type:  bytes | None
+      :value: None
+
+
+
+   .. py:attribute:: authenticator_config_commands
+      :type:  list[int] | None
+      :value: None
+
+
+
    .. py:method:: get_identifier(pin_token)
 
       Decrypt the device identifier using a persistent PUAT.
+
+
+
+   .. py:method:: get_cred_store_state(pin_token)
+
+      Decrypt the credential store state using a persistent PUAT.
 
 
 
@@ -1707,11 +1726,6 @@ Package Contents
       :type:  PublicKeyCredentialType
 
 
-   .. py:method:: from_dict(data)
-      :classmethod:
-
-
-
 .. py:class:: AuthenticatorAssertionResponse
 
    Bases: :py:obj:`fido2.utils._JsonDataObject`
@@ -1826,19 +1840,12 @@ Package Contents
 
    .. py:class:: TYPE
 
-      Bases: :py:obj:`str`, :py:obj:`enum.Enum`
+      Bases: :py:obj:`_StringEnum`
 
 
-      str(object='') -> str
-      str(bytes_or_buffer[, encoding[, errors]]) -> str
+      Enum of strings for WebAuthn types.
 
-      Create a new string object from the given object. If encoding or
-      errors is specified, then the object must expose a data buffer
-      that will be decoded using the given encoding and error handler.
-      Otherwise, returns the result of object.__str__() (if defined)
-      or repr(object).
-      encoding defaults to 'utf-8'.
-      errors defaults to 'strict'.
+      Unrecognized values are treated as missing.
 
 
       .. py:attribute:: CREATE
@@ -1870,7 +1877,13 @@ Package Contents
 
 
 
-   .. py:method:: create(type, challenge, origin, cross_origin = False, **kwargs)
+   .. py:attribute:: top_origin
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:method:: create(type, challenge, origin, cross_origin = False, top_origin = None, **kwargs)
       :classmethod:
 
 
@@ -2073,11 +2086,6 @@ Package Contents
 
    .. py:attribute:: type
       :type:  PublicKeyCredentialType
-
-
-   .. py:method:: from_dict(data)
-      :classmethod:
-
 
 
 .. py:class:: ResidentKeyRequirement

@@ -5,18 +5,18 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>fido2.server &mdash; python-fido2 2.0.0 documentation</title>
+  <title>fido2.server &mdash; python-fido2 2.3.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
 
   
     <link rel="shortcut icon" href="../../_static/favicon.ico"/>
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=51b770b3"></script>
-      <script src="../../_static/doctools.js?v=9bcbadda"></script>
-      <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../../_static/documentation_options.js?v=c3c8ae58"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" /> 
@@ -86,7 +86,7 @@
 <span class="c1">#       with the distribution.</span>
 <span class="c1">#</span>
 <span class="c1"># THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS</span>
-<span class="c1"># &quot;AS IS&quot; AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT</span>
+<span class="c1"># "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT</span>
 <span class="c1"># LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS</span>
 <span class="c1"># FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE</span>
 <span class="c1"># COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,</span>
@@ -102,12 +102,14 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Sequence</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">InvalidSignature</span> <span class="k">as</span> <span class="n">_InvalidSignature</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.hazmat.primitives</span><span class="w"> </span><span class="kn">import</span> <span class="n">constant_time</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">.cose</span><span class="w"> </span><span class="kn">import</span> <span class="n">CoseKey</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">features</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.cose</span><span class="w"> </span><span class="kn">import</span> <span class="n">_mldsa</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.rpid</span><span class="w"> </span><span class="kn">import</span> <span class="n">verify_rp_id</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">websafe_decode</span><span class="p">,</span> <span class="n">websafe_encode</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.webauthn</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -123,6 +125,7 @@
     <span class="n">CredentialRequestOptions</span><span class="p">,</span>
     <span class="n">PublicKeyCredentialCreationOptions</span><span class="p">,</span>
     <span class="n">PublicKeyCredentialDescriptor</span><span class="p">,</span>
+    <span class="n">PublicKeyCredentialHint</span><span class="p">,</span>
     <span class="n">PublicKeyCredentialParameters</span><span class="p">,</span>
     <span class="n">PublicKeyCredentialRequestOptions</span><span class="p">,</span>
     <span class="n">PublicKeyCredentialRpEntity</span><span class="p">,</span>
@@ -135,9 +138,49 @@
 
 <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
+<span class="n">DEFAULT_ALLOWED_ALGORITHMS</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="o">-</span><span class="mi">7</span><span class="p">,</span>  <span class="c1"># ES256</span>
+    <span class="o">-</span><span class="mi">8</span><span class="p">,</span>  <span class="c1"># EdDSA (Ed25519)</span>
+    <span class="o">-</span><span class="mi">35</span><span class="p">,</span>  <span class="c1"># ES384</span>
+    <span class="o">-</span><span class="mi">36</span><span class="p">,</span>  <span class="c1"># ES512</span>
+    <span class="o">-</span><span class="mi">37</span><span class="p">,</span>  <span class="c1"># PS256</span>
+    <span class="o">-</span><span class="mi">257</span><span class="p">,</span>  <span class="c1"># RS256</span>
+    <span class="o">-</span><span class="mi">47</span><span class="p">,</span>  <span class="c1"># ES256K</span>
+<span class="p">)</span> <span class="o">+</span> <span class="p">(</span>
+    <span class="p">(</span>
+        <span class="o">-</span><span class="mi">48</span><span class="p">,</span>  <span class="c1"># ML-DSA-44</span>
+        <span class="o">-</span><span class="mi">49</span><span class="p">,</span>  <span class="c1"># ML-DSA-65</span>
+        <span class="o">-</span><span class="mi">50</span><span class="p">,</span>  <span class="c1"># ML-DSA-87</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">_mldsa</span>
+    <span class="k">else</span> <span class="p">()</span>
+<span class="p">)</span>
+<span class="sd">"""Default registration algorithms, in order of preference.</span>
+
+<span class="sd">This is not an exhaustive list of algorithms supported for verification.</span>
+<span class="sd">ML-DSA algorithms are included when supported by the cryptography backend.</span>
+<span class="sd">"""</span>
+
 
 <span class="n">VerifyAttestation</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">AttestationObject</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span>
 <span class="n">VerifyOrigin</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">bool</span><span class="p">]</span>
+<span class="n">VerifyTopOrigin</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">],</span> <span class="nb">bool</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_allow_cross_origin</span><span class="p">(</span><span class="n">top_origin</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+        <span class="s2">"Accepting a cross-origin response without a configured verify_top_origin "</span>
+        <span class="s2">"callback. This will be denied by default in version 3.0."</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="kc">True</span>
+
+
+<div class="viewcode-block" id="reject_cross_origin">
+<a class="viewcode-back" href="../../autoapi/fido2/server/index.html#fido2.server.reject_cross_origin">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">reject_cross_origin</span><span class="p">(</span><span class="n">top_origin</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Reject all cross-origin responses, even if no top-level origin is given."""</span>
+    <span class="k">return</span> <span class="kc">False</span></div>
+
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_verify_origin_for_rp</span><span class="p">(</span><span class="n">rp_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">VerifyOrigin</span><span class="p">:</span>
@@ -149,9 +192,9 @@
         <span class="n">challenge</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">urandom</span><span class="p">(</span><span class="mi">32</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">challenge</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;Custom challenge must be of type &#39;bytes&#39;.&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Custom challenge must be of type 'bytes'."</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">challenge</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">16</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Custom challenge length must be &gt;= 16.&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Custom challenge length must be &gt;= 16."</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">challenge</span>
 
 
@@ -160,7 +203,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">to_descriptor</span><span class="p">(</span>
     <span class="n">credential</span><span class="p">:</span> <span class="n">AttestedCredentialData</span><span class="p">,</span> <span class="n">transports</span><span class="o">=</span><span class="kc">None</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PublicKeyCredentialDescriptor</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Converts an AttestedCredentialData to a PublicKeyCredentialDescriptor.</span>
+<span class="w">    </span><span class="sd">"""Converts an AttestedCredentialData to a PublicKeyCredentialDescriptor.</span>
 
 <span class="sd">    :param credential: AttestedCredentialData containing the credential ID to use.</span>
 <span class="sd">    :param transports: Optional list of AuthenticatorTransport strings to add to the</span>
@@ -168,7 +211,7 @@
 <span class="sd">    :return: A descriptor of the credential, for use with register_begin or</span>
 <span class="sd">        authenticate_begin.</span>
 <span class="sd">    :rtype: PublicKeyCredentialDescriptor</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">return</span> <span class="n">PublicKeyCredentialDescriptor</span><span class="p">(</span>
         <span class="nb">type</span><span class="o">=</span><span class="n">PublicKeyCredentialType</span><span class="o">.</span><span class="n">PUBLIC_KEY</span><span class="p">,</span>
         <span class="nb">id</span><span class="o">=</span><span class="n">credential</span><span class="o">.</span><span class="n">credential_id</span><span class="p">,</span>
@@ -195,13 +238,13 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_ignore_attestation</span><span class="p">(</span>
     <span class="n">attestation_object</span><span class="p">:</span> <span class="n">AttestationObject</span><span class="p">,</span> <span class="n">client_data_hash</span><span class="p">:</span> <span class="nb">bytes</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Ignore attestation.&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""Ignore attestation."""</span>
 
 
 <div class="viewcode-block" id="Fido2Server">
 <a class="viewcode-back" href="../../autoapi/fido2/server/index.html#fido2.server.Fido2Server">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Fido2Server</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;FIDO2 server.</span>
+<span class="w">    </span><span class="sd">"""FIDO2 server.</span>
 
 <span class="sd">    :param rp: Relying party data as `PublicKeyCredentialRpEntity` instance.</span>
 <span class="sd">    :param attestation: (optional) Requirement on authenticator attestation.</span>
@@ -210,34 +253,78 @@
 <span class="sd">        invoked with attestation_object and client_data_hash. It should return nothing</span>
 <span class="sd">        and raise an exception on failure. By default, attestation is ignored.</span>
 <span class="sd">        Attestation is also ignored if `attestation` is set to `none`.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    :param timeout: (optional) Ceremony timeout hint in milliseconds.</span>
+<span class="sd">    :param allowed_algorithms: (optional) Ordered COSE algorithm identifiers to</span>
+<span class="sd">        offer during registration. Defaults to DEFAULT_ALLOWED_ALGORITHMS.</span>
+<span class="sd">    :param verify_top_origin: (optional) Function to accept cross-origin (iframe)</span>
+<span class="sd">        responses. It is called with the top-level origin, or None if the client</span>
+<span class="sd">        did not provide one, and should return True to accept the response.</span>
+<span class="sd">        Using the default emits a DeprecationWarning at construction and logs</span>
+<span class="sd">        a warning when accepting a cross-origin response. Version 3.0 will</span>
+<span class="sd">        reject them by default. Pass ``reject_cross_origin`` to reject them now.</span>
 
+<span class="sd">    Optional arguments should be passed by keyword. Positional optional arguments</span>
+<span class="sd">    are deprecated and will be removed in version 3.0. Enable</span>
+<span class="sd">    ``fido2.features.server_kw_only`` to reject them now.</span>
+<span class="sd">    """</span>
+
+    <span class="nd">@features</span><span class="o">.</span><span class="n">_deprecated_positional_args</span><span class="p">(</span>
+        <span class="n">features</span><span class="o">.</span><span class="n">server_kw_only</span><span class="p">,</span> <span class="s2">"attestation"</span><span class="p">,</span> <span class="s2">"verify_origin"</span><span class="p">,</span> <span class="s2">"verify_attestation"</span>
+    <span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">rp</span><span class="p">:</span> <span class="n">PublicKeyCredentialRpEntity</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
         <span class="n">attestation</span><span class="p">:</span> <span class="n">AttestationConveyancePreference</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">verify_origin</span><span class="p">:</span> <span class="n">VerifyOrigin</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">verify_attestation</span><span class="p">:</span> <span class="n">VerifyAttestation</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">timeout</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">allowed_algorithms</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">DEFAULT_ALLOWED_ALGORITHMS</span><span class="p">,</span>
+        <span class="n">verify_top_origin</span><span class="p">:</span> <span class="n">VerifyTopOrigin</span> <span class="o">=</span> <span class="n">_allow_cross_origin</span><span class="p">,</span>
     <span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">rp</span> <span class="o">=</span> <span class="n">PublicKeyCredentialRpEntity</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">rp</span><span class="p">)</span>
-        <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">rp</span><span class="o">.</span><span class="n">id</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># nosec</span>
+        <span class="k">assert</span> <span class="bp">self</span><span class="o">.</span><span class="n">rp</span><span class="o">.</span><span class="n">id</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># noqa: S101</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_verify</span> <span class="o">=</span> <span class="n">verify_origin</span> <span class="ow">or</span> <span class="n">_verify_origin_for_rp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rp</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">timeout</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">attestation</span> <span class="o">=</span> <span class="n">AttestationConveyancePreference</span><span class="p">(</span><span class="n">attestation</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">verify_top_origin</span> <span class="ow">is</span> <span class="n">_allow_cross_origin</span><span class="p">:</span>
+            <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                <span class="s2">"The default verify_top_origin accepts cross-origin responses. "</span>
+                <span class="s2">"Version 3.0 will deny them by default. "</span>
+                <span class="s2">"Pass verify_top_origin=reject_cross_origin to deny them now, "</span>
+                <span class="s2">"or pass a callback to allow expected top-level origins."</span><span class="p">,</span>
+                <span class="ne">DeprecationWarning</span><span class="p">,</span>
+                <span class="n">stacklevel</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_verify_top_origin</span> <span class="o">=</span> <span class="n">verify_top_origin</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">timeout</span> <span class="o">=</span> <span class="n">timeout</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">attestation</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">AttestationConveyancePreference</span><span class="p">(</span><span class="n">attestation</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">attestation</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="k">else</span> <span class="kc">None</span>
+        <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">allowed_algorithms</span> <span class="o">=</span> <span class="p">[</span>
             <span class="n">PublicKeyCredentialParameters</span><span class="p">(</span>
                 <span class="nb">type</span><span class="o">=</span><span class="n">PublicKeyCredentialType</span><span class="o">.</span><span class="n">PUBLIC_KEY</span><span class="p">,</span> <span class="n">alg</span><span class="o">=</span><span class="n">alg</span>
             <span class="p">)</span>
-            <span class="k">for</span> <span class="n">alg</span> <span class="ow">in</span> <span class="n">CoseKey</span><span class="o">.</span><span class="n">supported_algorithms</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">alg</span> <span class="ow">in</span> <span class="n">allowed_algorithms</span>
         <span class="p">]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_verify_attestation</span> <span class="o">=</span> <span class="n">verify_attestation</span> <span class="ow">or</span> <span class="n">_ignore_attestation</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Fido2Server initialized for RP: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">rp</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Fido2Server initialized for RP: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">rp</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
 <div class="viewcode-block" id="Fido2Server.register_begin">
 <a class="viewcode-back" href="../../autoapi/fido2/server/index.html#fido2.server.Fido2Server.register_begin">[docs]</a>
+    <span class="nd">@features</span><span class="o">.</span><span class="n">_deprecated_positional_args</span><span class="p">(</span>
+        <span class="n">features</span><span class="o">.</span><span class="n">server_kw_only</span><span class="p">,</span>
+        <span class="s2">"credentials"</span><span class="p">,</span>
+        <span class="s2">"resident_key_requirement"</span><span class="p">,</span>
+        <span class="s2">"user_verification"</span><span class="p">,</span>
+        <span class="s2">"authenticator_attachment"</span><span class="p">,</span>
+        <span class="s2">"challenge"</span><span class="p">,</span>
+        <span class="s2">"extensions"</span><span class="p">,</span>
+    <span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">register_begin</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">user</span><span class="p">:</span> <span class="n">PublicKeyCredentialUserEntity</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
         <span class="n">credentials</span><span class="p">:</span> <span class="p">(</span>
             <span class="n">Sequence</span><span class="p">[</span><span class="n">AttestedCredentialData</span> <span class="o">|</span> <span class="n">PublicKeyCredentialDescriptor</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
         <span class="p">)</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -246,10 +333,15 @@
         <span class="n">authenticator_attachment</span><span class="p">:</span> <span class="n">AuthenticatorAttachment</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">challenge</span><span class="p">:</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">extensions</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">hints</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">PublicKeyCredentialHint</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">attestation_formats</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">CredentialCreationOptions</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return a PublicKeyCredentialCreationOptions registration object and</span>
+<span class="w">        </span><span class="sd">"""Return a PublicKeyCredentialCreationOptions registration object and</span>
 <span class="sd">        the internal state dictionary that needs to be passed as is to the</span>
 <span class="sd">        corresponding `register_complete` call.</span>
+
+<span class="sd">        Optional arguments should be passed by keyword; positional optional</span>
+<span class="sd">        arguments are deprecated and will be removed in version 3.0.</span>
 
 <span class="sd">        :param user: The dict containing the user data.</span>
 <span class="sd">        :param credentials: The list of previously registered credentials, these can be</span>
@@ -260,16 +352,21 @@
 <span class="sd">            or None to not provide a preference (and get both types).</span>
 <span class="sd">        :param challenge: A custom challenge to sign and verify or None to use</span>
 <span class="sd">            OS-specific random bytes.</span>
-<span class="sd">        :return: Registration data, internal state.&quot;&quot;&quot;</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">allowed_algorithms</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Server has no allowed algorithms.&quot;</span><span class="p">)</span>
+<span class="sd">        :param extensions: Extension inputs to include in the request.</span>
+<span class="sd">        :param hints: Hints guiding the client's choice of authenticator.</span>
+<span class="sd">        :param attestation_formats: Preferred attestation statement formats.</span>
+<span class="sd">        :return: Registration data, internal state."""</span>
+        <span class="n">algorithms</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">allowed_algorithms</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">algorithms</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Server has no allowed algorithms."</span><span class="p">)</span>
 
         <span class="n">challenge</span> <span class="o">=</span> <span class="n">_validata_challenge</span><span class="p">(</span><span class="n">challenge</span><span class="p">)</span>
         <span class="n">descriptors</span> <span class="o">=</span> <span class="n">_wrap_credentials</span><span class="p">(</span><span class="n">credentials</span><span class="p">)</span>
         <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_internal_state</span><span class="p">(</span><span class="n">challenge</span><span class="p">,</span> <span class="n">user_verification</span><span class="p">)</span>
+        <span class="n">state</span><span class="p">[</span><span class="s2">"allowed_algorithms"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">parameter</span><span class="o">.</span><span class="n">alg</span> <span class="k">for</span> <span class="n">parameter</span> <span class="ow">in</span> <span class="n">algorithms</span><span class="p">]</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
-            <span class="s2">&quot;Starting new registration, existing credentials: &quot;</span>
-            <span class="o">+</span> <span class="s2">&quot;, &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">id</span><span class="o">.</span><span class="n">hex</span><span class="p">()</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">descriptors</span> <span class="ow">or</span> <span class="p">[])</span>
+            <span class="s2">"Starting new registration, existing credentials: "</span>
+            <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">id</span><span class="o">.</span><span class="n">hex</span><span class="p">()</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">descriptors</span> <span class="ow">or</span> <span class="p">[])</span>
         <span class="p">)</span>
 
         <span class="k">return</span> <span class="p">(</span>
@@ -278,7 +375,7 @@
                     <span class="n">rp</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">rp</span><span class="p">,</span>
                     <span class="n">user</span><span class="o">=</span><span class="n">PublicKeyCredentialUserEntity</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">user</span><span class="p">),</span>
                     <span class="n">challenge</span><span class="o">=</span><span class="n">challenge</span><span class="p">,</span>
-                    <span class="n">pub_key_cred_params</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">allowed_algorithms</span><span class="p">,</span>
+                    <span class="n">pub_key_cred_params</span><span class="o">=</span><span class="n">algorithms</span><span class="p">,</span>
                     <span class="n">timeout</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">timeout</span><span class="p">,</span>
                     <span class="n">exclude_credentials</span><span class="o">=</span><span class="n">descriptors</span><span class="p">,</span>
                     <span class="n">authenticator_selection</span><span class="o">=</span><span class="p">(</span>
@@ -298,6 +395,8 @@
                     <span class="p">),</span>
                     <span class="n">attestation</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">attestation</span><span class="p">,</span>
                     <span class="n">extensions</span><span class="o">=</span><span class="n">extensions</span><span class="p">,</span>
+                    <span class="n">hints</span><span class="o">=</span><span class="n">hints</span><span class="p">,</span>
+                    <span class="n">attestation_formats</span><span class="o">=</span><span class="n">attestation_formats</span><span class="p">,</span>
                 <span class="p">)</span>
             <span class="p">),</span>
             <span class="n">state</span><span class="p">,</span>
@@ -311,51 +410,60 @@
         <span class="n">state</span><span class="p">,</span>
         <span class="n">response</span><span class="p">:</span> <span class="n">RegistrationResponse</span> <span class="o">|</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AuthenticatorData</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Verify the correctness of the registration data received from</span>
+<span class="w">        </span><span class="sd">"""Verify the correctness of the registration data received from</span>
 <span class="sd">        the client.</span>
 
 <span class="sd">        :param state: The state data returned by the corresponding</span>
 <span class="sd">            `register_begin`.</span>
 <span class="sd">        :param response: The registration response from the client.</span>
 <span class="sd">        :return: The authenticator data</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="n">registration</span> <span class="o">=</span> <span class="n">RegistrationResponse</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
         <span class="n">client_data</span> <span class="o">=</span> <span class="n">registration</span><span class="o">.</span><span class="n">response</span><span class="o">.</span><span class="n">client_data</span>
         <span class="n">attestation_object</span> <span class="o">=</span> <span class="n">registration</span><span class="o">.</span><span class="n">response</span><span class="o">.</span><span class="n">attestation_object</span>
 
         <span class="k">if</span> <span class="n">client_data</span><span class="o">.</span><span class="n">type</span> <span class="o">!=</span> <span class="n">CollectedClientData</span><span class="o">.</span><span class="n">TYPE</span><span class="o">.</span><span class="n">CREATE</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Incorrect type in CollectedClientData.&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Incorrect type in CollectedClientData."</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_verify</span><span class="p">(</span><span class="n">client_data</span><span class="o">.</span><span class="n">origin</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Invalid origin in CollectedClientData.&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Invalid origin in CollectedClientData."</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_cross_origin</span><span class="p">(</span><span class="n">client_data</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">constant_time</span><span class="o">.</span><span class="n">bytes_eq</span><span class="p">(</span>
-            <span class="n">websafe_decode</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">&quot;challenge&quot;</span><span class="p">]),</span> <span class="n">client_data</span><span class="o">.</span><span class="n">challenge</span>
+            <span class="n">websafe_decode</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">"challenge"</span><span class="p">]),</span> <span class="n">client_data</span><span class="o">.</span><span class="n">challenge</span>
         <span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Wrong challenge in response.&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Wrong challenge in response."</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">constant_time</span><span class="o">.</span><span class="n">bytes_eq</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">rp</span><span class="o">.</span><span class="n">id_hash</span> <span class="ow">or</span> <span class="sa">b</span><span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="n">attestation_object</span><span class="o">.</span><span class="n">auth_data</span><span class="o">.</span><span class="n">rp_id_hash</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">rp</span><span class="o">.</span><span class="n">id_hash</span> <span class="ow">or</span> <span class="sa">b</span><span class="s2">""</span><span class="p">,</span> <span class="n">attestation_object</span><span class="o">.</span><span class="n">auth_data</span><span class="o">.</span><span class="n">rp_id_hash</span>
         <span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Wrong RP ID hash in response.&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Wrong RP ID hash in response."</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">attestation_object</span><span class="o">.</span><span class="n">auth_data</span><span class="o">.</span><span class="n">is_user_present</span><span class="p">():</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;User Present flag not set.&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"User Present flag not set."</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="p">(</span>
-            <span class="n">state</span><span class="p">[</span><span class="s2">&quot;user_verification&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="n">UserVerificationRequirement</span><span class="o">.</span><span class="n">REQUIRED</span>
+            <span class="n">state</span><span class="p">[</span><span class="s2">"user_verification"</span><span class="p">]</span> <span class="o">==</span> <span class="n">UserVerificationRequirement</span><span class="o">.</span><span class="n">REQUIRED</span>
             <span class="ow">and</span> <span class="ow">not</span> <span class="n">attestation_object</span><span class="o">.</span><span class="n">auth_data</span><span class="o">.</span><span class="n">is_user_verified</span><span class="p">()</span>
         <span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="s2">&quot;User verification required, but User Verified flag not set.&quot;</span>
+                <span class="s2">"User verification required, but User Verified flag not set."</span>
             <span class="p">)</span>
 
+        <span class="n">auth_data</span> <span class="o">=</span> <span class="n">attestation_object</span><span class="o">.</span><span class="n">auth_data</span>
+        <span class="k">if</span> <span class="n">auth_data</span><span class="o">.</span><span class="n">credential_data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Missing credential data in registration response."</span><span class="p">)</span>
+        <span class="n">algorithms</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"allowed_algorithms"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">algorithms</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># Registration began before the offered algorithms were saved in state.</span>
+            <span class="n">algorithms</span> <span class="o">=</span> <span class="p">[</span><span class="n">parameter</span><span class="o">.</span><span class="n">alg</span> <span class="k">for</span> <span class="n">parameter</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">allowed_algorithms</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">auth_data</span><span class="o">.</span><span class="n">credential_data</span><span class="o">.</span><span class="n">public_key</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">algorithms</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Credential algorithm was not offered for registration."</span><span class="p">)</span>
+
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">attestation</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">AttestationConveyancePreference</span><span class="o">.</span><span class="n">NONE</span><span class="p">):</span>
-            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Verifying attestation of type </span><span class="si">{</span><span class="n">attestation_object</span><span class="o">.</span><span class="n">fmt</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Verifying attestation of type </span><span class="si">{</span><span class="n">attestation_object</span><span class="o">.</span><span class="n">fmt</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_verify_attestation</span><span class="p">(</span><span class="n">attestation_object</span><span class="p">,</span> <span class="n">client_data</span><span class="o">.</span><span class="n">hash</span><span class="p">)</span>
-        <span class="c1"># We simply ignore attestation if self.attestation == &#39;none&#39;, as not all</span>
+        <span class="c1"># We simply ignore attestation if self.attestation == 'none', as not all</span>
         <span class="c1"># clients strip the attestation.</span>
 
-        <span class="n">auth_data</span> <span class="o">=</span> <span class="n">attestation_object</span><span class="o">.</span><span class="n">auth_data</span>
-        <span class="k">assert</span> <span class="n">auth_data</span><span class="o">.</span><span class="n">credential_data</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># nosec</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
-            <span class="s2">&quot;New credential registered: &quot;</span>
+            <span class="s2">"New credential registered: "</span>
             <span class="o">+</span> <span class="n">auth_data</span><span class="o">.</span><span class="n">credential_data</span><span class="o">.</span><span class="n">credential_id</span><span class="o">.</span><span class="n">hex</span><span class="p">()</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="n">auth_data</span></div>
@@ -363,34 +471,50 @@
 
 <div class="viewcode-block" id="Fido2Server.authenticate_begin">
 <a class="viewcode-back" href="../../autoapi/fido2/server/index.html#fido2.server.Fido2Server.authenticate_begin">[docs]</a>
+    <span class="nd">@features</span><span class="o">.</span><span class="n">_deprecated_positional_args</span><span class="p">(</span>
+        <span class="n">features</span><span class="o">.</span><span class="n">server_kw_only</span><span class="p">,</span>
+        <span class="s2">"user_verification"</span><span class="p">,</span>
+        <span class="s2">"challenge"</span><span class="p">,</span>
+        <span class="s2">"extensions"</span><span class="p">,</span>
+    <span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">authenticate_begin</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">credentials</span><span class="p">:</span> <span class="p">(</span>
             <span class="n">Sequence</span><span class="p">[</span><span class="n">AttestedCredentialData</span> <span class="o">|</span> <span class="n">PublicKeyCredentialDescriptor</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
         <span class="p">)</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
         <span class="n">user_verification</span><span class="p">:</span> <span class="n">UserVerificationRequirement</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">challenge</span><span class="p">:</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">extensions</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">hints</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">PublicKeyCredentialHint</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">CredentialRequestOptions</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Return a PublicKeyCredentialRequestOptions assertion object and the internal</span>
+<span class="w">        </span><span class="sd">"""Return a PublicKeyCredentialRequestOptions assertion object and the internal</span>
 <span class="sd">        state dictionary that needs to be passed as is to the corresponding</span>
 <span class="sd">        `authenticate_complete` call.</span>
 
+<span class="sd">        Credentials may be passed positionally or by keyword. The remaining</span>
+<span class="sd">        arguments should be passed by keyword; positional use of those arguments</span>
+<span class="sd">        is deprecated and will be removed in version 3.0.</span>
+
 <span class="sd">        :param credentials: The list of previously registered credentials, these can be</span>
-<span class="sd">            of type AttestedCredentialData, or PublicKeyCredentialDescriptor.</span>
+<span class="sd">            of type AttestedCredentialData, or PublicKeyCredentialDescriptor. Omit</span>
+<span class="sd">            this argument, pass None, or pass an empty sequence to use discoverable</span>
+<span class="sd">            credentials. Non-discoverable credentials require their IDs in this list.</span>
 <span class="sd">        :param user_verification: The desired USER_VERIFICATION level.</span>
 <span class="sd">        :param challenge: A custom challenge to sign and verify or None to use</span>
 <span class="sd">            OS-specific random bytes.</span>
-<span class="sd">        :return: Assertion data, internal state.&quot;&quot;&quot;</span>
+<span class="sd">        :param extensions: Extension inputs to include in the request.</span>
+<span class="sd">        :param hints: Hints guiding the client's choice of authenticator.</span>
+<span class="sd">        :return: Assertion data, internal state."""</span>
         <span class="n">challenge</span> <span class="o">=</span> <span class="n">_validata_challenge</span><span class="p">(</span><span class="n">challenge</span><span class="p">)</span>
         <span class="n">descriptors</span> <span class="o">=</span> <span class="n">_wrap_credentials</span><span class="p">(</span><span class="n">credentials</span><span class="p">)</span>
         <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_internal_state</span><span class="p">(</span><span class="n">challenge</span><span class="p">,</span> <span class="n">user_verification</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">descriptors</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">&quot;Starting new authentication without credentials&quot;</span><span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Starting new authentication without credentials"</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
-                <span class="s2">&quot;Starting new authentication, for credentials: &quot;</span>
-                <span class="o">+</span> <span class="s2">&quot;, &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">id</span><span class="o">.</span><span class="n">hex</span><span class="p">()</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">descriptors</span><span class="p">)</span>
+                <span class="s2">"Starting new authentication, for credentials: "</span>
+                <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">id</span><span class="o">.</span><span class="n">hex</span><span class="p">()</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">descriptors</span><span class="p">)</span>
             <span class="p">)</span>
 
         <span class="k">return</span> <span class="p">(</span>
@@ -402,6 +526,7 @@
                     <span class="n">allow_credentials</span><span class="o">=</span><span class="n">descriptors</span><span class="p">,</span>
                     <span class="n">user_verification</span><span class="o">=</span><span class="n">user_verification</span><span class="p">,</span>
                     <span class="n">extensions</span><span class="o">=</span><span class="n">extensions</span><span class="p">,</span>
+                    <span class="n">hints</span><span class="o">=</span><span class="n">hints</span><span class="p">,</span>
                 <span class="p">)</span>
             <span class="p">),</span>
             <span class="n">state</span><span class="p">,</span>
@@ -416,7 +541,7 @@
         <span class="n">credentials</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">AttestedCredentialData</span><span class="p">],</span>
         <span class="n">response</span><span class="p">:</span> <span class="n">AuthenticationResponse</span> <span class="o">|</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AttestedCredentialData</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Verify the correctness of the assertion data received from</span>
+<span class="w">        </span><span class="sd">"""Verify the correctness of the assertion data received from</span>
 <span class="sd">        the client.</span>
 
 <span class="sd">        :param state: The state data returned by the corresponding</span>
@@ -425,7 +550,7 @@
 <span class="sd">        :param credential_id: The credential id from the client response.</span>
 <span class="sd">        :param client_data: The client data.</span>
 <span class="sd">        :param auth_data: The authenticator data.</span>
-<span class="sd">        :param signature: The signature provided by the client.&quot;&quot;&quot;</span>
+<span class="sd">        :param signature: The signature provided by the client."""</span>
 
         <span class="n">authentication</span> <span class="o">=</span> <span class="n">AuthenticationResponse</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
         <span class="n">credential_id</span> <span class="o">=</span> <span class="n">authentication</span><span class="o">.</span><span class="n">raw_id</span>
@@ -434,22 +559,25 @@
         <span class="n">signature</span> <span class="o">=</span> <span class="n">authentication</span><span class="o">.</span><span class="n">response</span><span class="o">.</span><span class="n">signature</span>
 
         <span class="k">if</span> <span class="n">client_data</span><span class="o">.</span><span class="n">type</span> <span class="o">!=</span> <span class="n">CollectedClientData</span><span class="o">.</span><span class="n">TYPE</span><span class="o">.</span><span class="n">GET</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Incorrect type in CollectedClientData.&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Incorrect type in CollectedClientData."</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_verify</span><span class="p">(</span><span class="n">client_data</span><span class="o">.</span><span class="n">origin</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Invalid origin in CollectedClientData.&quot;</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">websafe_decode</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">&quot;challenge&quot;</span><span class="p">])</span> <span class="o">!=</span> <span class="n">client_data</span><span class="o">.</span><span class="n">challenge</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Wrong challenge in response.&quot;</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">constant_time</span><span class="o">.</span><span class="n">bytes_eq</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rp</span><span class="o">.</span><span class="n">id_hash</span> <span class="ow">or</span> <span class="sa">b</span><span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="n">auth_data</span><span class="o">.</span><span class="n">rp_id_hash</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Wrong RP ID hash in response.&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Invalid origin in CollectedClientData."</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_cross_origin</span><span class="p">(</span><span class="n">client_data</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">constant_time</span><span class="o">.</span><span class="n">bytes_eq</span><span class="p">(</span>
+            <span class="n">websafe_decode</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">"challenge"</span><span class="p">]),</span> <span class="n">client_data</span><span class="o">.</span><span class="n">challenge</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Wrong challenge in response."</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">constant_time</span><span class="o">.</span><span class="n">bytes_eq</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rp</span><span class="o">.</span><span class="n">id_hash</span> <span class="ow">or</span> <span class="sa">b</span><span class="s2">""</span><span class="p">,</span> <span class="n">auth_data</span><span class="o">.</span><span class="n">rp_id_hash</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Wrong RP ID hash in response."</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">auth_data</span><span class="o">.</span><span class="n">is_user_present</span><span class="p">():</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;User Present flag not set.&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"User Present flag not set."</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="p">(</span>
-            <span class="n">state</span><span class="p">[</span><span class="s2">&quot;user_verification&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="n">UserVerificationRequirement</span><span class="o">.</span><span class="n">REQUIRED</span>
+            <span class="n">state</span><span class="p">[</span><span class="s2">"user_verification"</span><span class="p">]</span> <span class="o">==</span> <span class="n">UserVerificationRequirement</span><span class="o">.</span><span class="n">REQUIRED</span>
             <span class="ow">and</span> <span class="ow">not</span> <span class="n">auth_data</span><span class="o">.</span><span class="n">is_user_verified</span><span class="p">()</span>
         <span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="s2">&quot;User verification required, but user verified flag not set.&quot;</span>
+                <span class="s2">"User verification required, but user verified flag not set."</span>
             <span class="p">)</span>
 
         <span class="k">for</span> <span class="n">cred</span> <span class="ow">in</span> <span class="n">credentials</span><span class="p">:</span>
@@ -457,19 +585,25 @@
                 <span class="k">try</span><span class="p">:</span>
                     <span class="n">cred</span><span class="o">.</span><span class="n">public_key</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">auth_data</span> <span class="o">+</span> <span class="n">client_data</span><span class="o">.</span><span class="n">hash</span><span class="p">,</span> <span class="n">signature</span><span class="p">)</span>
                 <span class="k">except</span> <span class="n">_InvalidSignature</span><span class="p">:</span>
-                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Invalid signature.&quot;</span><span class="p">)</span>
-                <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Credential authenticated: </span><span class="si">{</span><span class="n">credential_id</span><span class="o">.</span><span class="n">hex</span><span class="p">()</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Invalid signature."</span><span class="p">)</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Credential authenticated: </span><span class="si">{</span><span class="n">credential_id</span><span class="o">.</span><span class="n">hex</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
                 <span class="k">return</span> <span class="n">cred</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Unknown credential ID.&quot;</span><span class="p">)</span></div>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Unknown credential ID."</span><span class="p">)</span></div>
 
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_check_cross_origin</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">client_data</span><span class="p">:</span> <span class="n">CollectedClientData</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">client_data</span><span class="o">.</span><span class="n">cross_origin</span> <span class="ow">and</span> <span class="n">client_data</span><span class="o">.</span><span class="n">top_origin</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_verify_top_origin</span><span class="p">(</span><span class="n">client_data</span><span class="o">.</span><span class="n">top_origin</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Invalid top origin in CollectedClientData."</span><span class="p">)</span>
 
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_make_internal_state</span><span class="p">(</span>
         <span class="n">challenge</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">user_verification</span><span class="p">:</span> <span class="n">UserVerificationRequirement</span> <span class="o">|</span> <span class="kc">None</span>
     <span class="p">):</span>
         <span class="k">return</span> <span class="p">{</span>
-            <span class="s2">&quot;challenge&quot;</span><span class="p">:</span> <span class="n">websafe_encode</span><span class="p">(</span><span class="n">challenge</span><span class="p">),</span>
-            <span class="s2">&quot;user_verification&quot;</span><span class="p">:</span> <span class="n">user_verification</span><span class="p">,</span>
+            <span class="s2">"challenge"</span><span class="p">:</span> <span class="n">websafe_encode</span><span class="p">(</span><span class="n">challenge</span><span class="p">),</span>
+            <span class="s2">"user_verification"</span><span class="p">:</span> <span class="n">user_verification</span><span class="p">,</span>
         <span class="p">}</span></div>
 
 </pre></div>

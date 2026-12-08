@@ -5,18 +5,18 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>fido2.cose &mdash; python-fido2 2.0.0 documentation</title>
+  <title>fido2.cose &mdash; python-fido2 2.3.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
 
   
     <link rel="shortcut icon" href="../../_static/favicon.ico"/>
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=51b770b3"></script>
-      <script src="../../_static/doctools.js?v=9bcbadda"></script>
-      <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../../_static/documentation_options.js?v=c3c8ae58"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" /> 
@@ -86,7 +86,7 @@
 <span class="c1">#       with the distribution.</span>
 <span class="c1">#</span>
 <span class="c1"># THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS</span>
-<span class="c1"># &quot;AS IS&quot; AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT</span>
+<span class="c1"># "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT</span>
 <span class="c1"># LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS</span>
 <span class="c1"># FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE</span>
 <span class="c1"># COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,</span>
@@ -100,39 +100,44 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">,</span> <span class="n">TypeVar</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">TypeVar</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.hazmat.backends</span><span class="w"> </span><span class="kn">import</span> <span class="n">default_backend</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.hazmat.primitives</span><span class="w"> </span><span class="kn">import</span> <span class="n">hashes</span><span class="p">,</span> <span class="n">serialization</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.hazmat.primitives.asymmetric</span><span class="w"> </span><span class="kn">import</span> <span class="n">ec</span><span class="p">,</span> <span class="n">ed448</span><span class="p">,</span> <span class="n">ed25519</span><span class="p">,</span> <span class="n">padding</span><span class="p">,</span> <span class="n">rsa</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">arkg</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">bytes2int</span><span class="p">,</span> <span class="n">int2bytes</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-    <span class="c1"># This type isn&#39;t available on cryptography &lt;40.</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.hazmat.primitives.asymmetric.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">PublicKeyTypes</span>
+
+
+<span class="n">_backend</span> <span class="o">=</span> <span class="n">default_backend</span><span class="p">()</span>
+<span class="n">_mldsa</span> <span class="o">=</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">_backend</span><span class="p">,</span> <span class="s2">"mldsa_supported"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">_backend</span><span class="o">.</span><span class="n">mldsa_supported</span><span class="p">()</span>
 
 
 <div class="viewcode-block" id="CoseKey">
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.CoseKey">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">CoseKey</span><span class="p">(</span><span class="nb">dict</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;A COSE formatted public key.</span>
+<span class="w">    </span><span class="sd">"""A COSE formatted public key.</span>
 
 <span class="sd">    :param _: The COSE key paramters.</span>
 <span class="sd">    :cvar ALGORITHM: COSE algorithm identifier.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
 
     <span class="n">ALGORITHM</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: ignore</span>
 
 <div class="viewcode-block" id="CoseKey.verify">
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.CoseKey.verify">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">signature</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Validates a digital signature over a given message.</span>
+<span class="w">        </span><span class="sd">"""Validates a digital signature over a given message.</span>
 
 <span class="sd">        :param message: The message which was signed.</span>
 <span class="sd">        :param signature: The signature to check.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">&quot;Signature verification not supported.&quot;</span><span class="p">)</span></div>
+<span class="sd">        """</span>
+        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">"Signature verification not supported."</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="CoseKey.from_cryptography_key">
@@ -141,23 +146,24 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">from_cryptography_key</span><span class="p">(</span>
         <span class="bp">cls</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">T_CoseKey</span><span class="p">],</span> <span class="n">public_key</span><span class="p">:</span> <span class="n">PublicKeyTypes</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_CoseKey</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Converts a PublicKey object from Cryptography into a COSE key.</span>
+<span class="w">        </span><span class="sd">"""Converts a PublicKey object from Cryptography into a COSE key.</span>
 
 <span class="sd">        :param public_key: Either an EC or RSA public key.</span>
 <span class="sd">        :return: A CoseKey.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">&quot;Creation from cryptography not supported.&quot;</span><span class="p">)</span></div>
+<span class="sd">        :raises TypeError: If the public key type does not match the algorithm.</span>
+<span class="sd">        """</span>
+        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">"Creation from cryptography not supported."</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="CoseKey.for_alg">
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.CoseKey.for_alg">[docs]</a>
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">for_alg</span><span class="p">(</span><span class="n">alg</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">type</span><span class="p">[</span><span class="n">CoseKey</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get a subclass of CoseKey corresponding to an algorithm identifier.</span>
+<span class="w">        </span><span class="sd">"""Get a subclass of CoseKey corresponding to an algorithm identifier.</span>
 
 <span class="sd">        :param alg: The COSE identifier of the algorithm.</span>
 <span class="sd">        :return: A CoseKey.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">find_subclass</span><span class="p">(</span><span class="n">base_cls</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">CoseKey</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">type</span><span class="p">[</span><span class="n">CoseKey</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">for</span> <span class="bp">cls</span> <span class="ow">in</span> <span class="n">base_cls</span><span class="o">.</span><span class="n">__subclasses__</span><span class="p">():</span>
@@ -175,11 +181,11 @@
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.CoseKey.for_name">[docs]</a>
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">for_name</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">type</span><span class="p">[</span><span class="n">CoseKey</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get a subclass of CoseKey corresponding to an algorithm identifier.</span>
+<span class="w">        </span><span class="sd">"""Get a subclass of CoseKey corresponding to an algorithm identifier.</span>
 
 <span class="sd">        :param alg: The COSE identifier of the algorithm.</span>
 <span class="sd">        :return: A CoseKey.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">find_subclass</span><span class="p">(</span><span class="n">base_cls</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">CoseKey</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">type</span><span class="p">[</span><span class="n">CoseKey</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">for</span> <span class="bp">cls</span> <span class="ow">in</span> <span class="n">base_cls</span><span class="o">.</span><span class="n">__subclasses__</span><span class="p">():</span>
@@ -197,10 +203,10 @@
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.CoseKey.parse">[docs]</a>
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">parse</span><span class="p">(</span><span class="n">cose</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">CoseKey</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Create a CoseKey from a dict&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""Create a CoseKey from a dict"""</span>
         <span class="n">alg</span> <span class="o">=</span> <span class="n">cose</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">alg</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;COSE alg identifier must be provided.&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"COSE alg identifier must be provided."</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">CoseKey</span><span class="o">.</span><span class="n">for_alg</span><span class="p">(</span><span class="n">alg</span><span class="p">)(</span><span class="n">cose</span><span class="p">)</span></div>
 
 
@@ -208,8 +214,19 @@
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.CoseKey.supported_algorithms">[docs]</a>
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">supported_algorithms</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get a list of all supported algorithm identifiers&quot;&quot;&quot;</span>
-        <span class="n">algs</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">type</span><span class="p">[</span><span class="n">CoseKey</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[</span>
+<span class="w">        </span><span class="sd">"""Return the legacy registration algorithm preference list.</span>
+
+<span class="sd">        .. deprecated:: 2.3</span>
+<span class="sd">           Use ``fido2.server.DEFAULT_ALLOWED_ALGORITHMS`` for server defaults.</span>
+<span class="sd">           This list does not enumerate all supported verification algorithms.</span>
+<span class="sd">        """</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+            <span class="s2">"CoseKey.supported_algorithms() is deprecated and will be removed in "</span>
+            <span class="s2">"3.0. Use fido2.server.DEFAULT_ALLOWED_ALGORITHMS for server defaults."</span><span class="p">,</span>
+            <span class="ne">DeprecationWarning</span><span class="p">,</span>
+            <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">algs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">type</span><span class="p">[</span><span class="n">CoseKey</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[</span>
             <span class="n">ES256</span><span class="p">,</span>
             <span class="n">EdDSA</span><span class="p">,</span>
             <span class="n">ES384</span><span class="p">,</span>
@@ -218,18 +235,21 @@
             <span class="n">RS256</span><span class="p">,</span>
             <span class="n">ES256K</span><span class="p">,</span>
         <span class="p">]</span>
+        <span class="k">if</span> <span class="n">_mldsa</span><span class="p">:</span>
+            <span class="n">algs</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">MLDSA44</span><span class="p">,</span> <span class="n">MLDSA65</span><span class="p">,</span> <span class="n">MLDSA87</span><span class="p">])</span>
+
         <span class="k">return</span> <span class="p">[</span><span class="bp">cls</span><span class="o">.</span><span class="n">ALGORITHM</span> <span class="k">for</span> <span class="bp">cls</span> <span class="ow">in</span> <span class="n">algs</span><span class="p">]</span></div>
 </div>
 
 
 
-<span class="n">T_CoseKey</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s2">&quot;T_CoseKey&quot;</span><span class="p">,</span> <span class="n">bound</span><span class="o">=</span><span class="n">CoseKey</span><span class="p">)</span>
+<span class="n">T_CoseKey</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s2">"T_CoseKey"</span><span class="p">,</span> <span class="n">bound</span><span class="o">=</span><span class="n">CoseKey</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="UnsupportedKey">
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.UnsupportedKey">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">UnsupportedKey</span><span class="p">(</span><span class="n">CoseKey</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;A COSE key with an unsupported algorithm.&quot;&quot;&quot;</span></div>
+<span class="w">    </span><span class="sd">"""A COSE key with an unsupported algorithm."""</span></div>
 
 
 
@@ -243,19 +263,18 @@
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.ES256.verify">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">signature</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Unsupported elliptic curve&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Unsupported elliptic curve"</span><span class="p">)</span>
         <span class="n">ec</span><span class="o">.</span><span class="n">EllipticCurvePublicNumbers</span><span class="p">(</span>
             <span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]),</span> <span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">3</span><span class="p">]),</span> <span class="n">ec</span><span class="o">.</span><span class="n">SECP256R1</span><span class="p">()</span>
-        <span class="p">)</span><span class="o">.</span><span class="n">public_key</span><span class="p">(</span><span class="n">default_backend</span><span class="p">())</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span>
-            <span class="n">signature</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">ec</span><span class="o">.</span><span class="n">ECDSA</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_HASH_ALG</span><span class="p">)</span>
-        <span class="p">)</span></div>
+        <span class="p">)</span><span class="o">.</span><span class="n">public_key</span><span class="p">()</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">ec</span><span class="o">.</span><span class="n">ECDSA</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_HASH_ALG</span><span class="p">))</span></div>
 
 
 <div class="viewcode-block" id="ES256.from_cryptography_key">
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.ES256.from_cryptography_key">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">from_cryptography_key</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">public_key</span><span class="p">):</span>
-        <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">ec</span><span class="o">.</span><span class="n">EllipticCurvePublicKey</span><span class="p">)</span>  <span class="c1"># nosec</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">ec</span><span class="o">.</span><span class="n">EllipticCurvePublicKey</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Expected an elliptic curve public key"</span><span class="p">)</span>
         <span class="n">pn</span> <span class="o">=</span> <span class="n">public_key</span><span class="o">.</span><span class="n">public_numbers</span><span class="p">()</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
             <span class="p">{</span>
@@ -272,11 +291,11 @@
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.ES256.from_ctap1">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">from_ctap1</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">data</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;Creates an ES256 key from a CTAP1 formatted public key byte string.</span>
+<span class="w">        </span><span class="sd">"""Creates an ES256 key from a CTAP1 formatted public key byte string.</span>
 
 <span class="sd">        :param data: A 65 byte SECP256R1 public key.</span>
 <span class="sd">        :return: A ES256 key.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">({</span><span class="mi">1</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">:</span> <span class="bp">cls</span><span class="o">.</span><span class="n">ALGORITHM</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">:</span> <span class="n">data</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="mi">33</span><span class="p">],</span> <span class="o">-</span><span class="mi">3</span><span class="p">:</span> <span class="n">data</span><span class="p">[</span><span class="mi">33</span><span class="p">:</span><span class="mi">65</span><span class="p">]})</span></div>
 </div>
 
@@ -300,19 +319,18 @@
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.ES384.verify">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">signature</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Unsupported elliptic curve&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Unsupported elliptic curve"</span><span class="p">)</span>
         <span class="n">ec</span><span class="o">.</span><span class="n">EllipticCurvePublicNumbers</span><span class="p">(</span>
             <span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]),</span> <span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">3</span><span class="p">]),</span> <span class="n">ec</span><span class="o">.</span><span class="n">SECP384R1</span><span class="p">()</span>
-        <span class="p">)</span><span class="o">.</span><span class="n">public_key</span><span class="p">(</span><span class="n">default_backend</span><span class="p">())</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span>
-            <span class="n">signature</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">ec</span><span class="o">.</span><span class="n">ECDSA</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_HASH_ALG</span><span class="p">)</span>
-        <span class="p">)</span></div>
+        <span class="p">)</span><span class="o">.</span><span class="n">public_key</span><span class="p">()</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">ec</span><span class="o">.</span><span class="n">ECDSA</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_HASH_ALG</span><span class="p">))</span></div>
 
 
 <div class="viewcode-block" id="ES384.from_cryptography_key">
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.ES384.from_cryptography_key">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">from_cryptography_key</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">public_key</span><span class="p">):</span>
-        <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">ec</span><span class="o">.</span><span class="n">EllipticCurvePublicKey</span><span class="p">)</span>  <span class="c1"># nosec</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">ec</span><span class="o">.</span><span class="n">EllipticCurvePublicKey</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Expected an elliptic curve public key"</span><span class="p">)</span>
         <span class="n">pn</span> <span class="o">=</span> <span class="n">public_key</span><span class="o">.</span><span class="n">public_numbers</span><span class="p">()</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
             <span class="p">{</span>
@@ -345,19 +363,18 @@
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.ES512.verify">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">signature</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">3</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Unsupported elliptic curve&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Unsupported elliptic curve"</span><span class="p">)</span>
         <span class="n">ec</span><span class="o">.</span><span class="n">EllipticCurvePublicNumbers</span><span class="p">(</span>
             <span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]),</span> <span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">3</span><span class="p">]),</span> <span class="n">ec</span><span class="o">.</span><span class="n">SECP521R1</span><span class="p">()</span>
-        <span class="p">)</span><span class="o">.</span><span class="n">public_key</span><span class="p">(</span><span class="n">default_backend</span><span class="p">())</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span>
-            <span class="n">signature</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">ec</span><span class="o">.</span><span class="n">ECDSA</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_HASH_ALG</span><span class="p">)</span>
-        <span class="p">)</span></div>
+        <span class="p">)</span><span class="o">.</span><span class="n">public_key</span><span class="p">()</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">ec</span><span class="o">.</span><span class="n">ECDSA</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_HASH_ALG</span><span class="p">))</span></div>
 
 
 <div class="viewcode-block" id="ES512.from_cryptography_key">
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.ES512.from_cryptography_key">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">from_cryptography_key</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">public_key</span><span class="p">):</span>
-        <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">ec</span><span class="o">.</span><span class="n">EllipticCurvePublicKey</span><span class="p">)</span>  <span class="c1"># nosec</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">ec</span><span class="o">.</span><span class="n">EllipticCurvePublicKey</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Expected an elliptic curve public key"</span><span class="p">)</span>
         <span class="n">pn</span> <span class="o">=</span> <span class="n">public_key</span><span class="o">.</span><span class="n">public_numbers</span><span class="p">()</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
             <span class="p">{</span>
@@ -389,16 +406,18 @@
 <div class="viewcode-block" id="RS256.verify">
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.RS256.verify">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">signature</span><span class="p">):</span>
-        <span class="n">rsa</span><span class="o">.</span><span class="n">RSAPublicNumbers</span><span class="p">(</span><span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]),</span> <span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]))</span><span class="o">.</span><span class="n">public_key</span><span class="p">(</span>
-            <span class="n">default_backend</span><span class="p">()</span>
-        <span class="p">)</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">padding</span><span class="o">.</span><span class="n">PKCS1v15</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_HASH_ALG</span><span class="p">)</span></div>
+        <span class="n">key</span> <span class="o">=</span> <span class="n">rsa</span><span class="o">.</span><span class="n">RSAPublicNumbers</span><span class="p">(</span>
+            <span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]),</span> <span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">public_key</span><span class="p">()</span>
+        <span class="n">key</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">padding</span><span class="o">.</span><span class="n">PKCS1v15</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_HASH_ALG</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="RS256.from_cryptography_key">
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.RS256.from_cryptography_key">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">from_cryptography_key</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">public_key</span><span class="p">):</span>
-        <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">rsa</span><span class="o">.</span><span class="n">RSAPublicKey</span><span class="p">)</span>  <span class="c1"># nosec</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">rsa</span><span class="o">.</span><span class="n">RSAPublicKey</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Expected an RSA public key"</span><span class="p">)</span>
         <span class="n">pn</span> <span class="o">=</span> <span class="n">public_key</span><span class="o">.</span><span class="n">public_numbers</span><span class="p">()</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">({</span><span class="mi">1</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">:</span> <span class="bp">cls</span><span class="o">.</span><span class="n">ALGORITHM</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span> <span class="n">int2bytes</span><span class="p">(</span><span class="n">pn</span><span class="o">.</span><span class="n">n</span><span class="p">),</span> <span class="o">-</span><span class="mi">2</span><span class="p">:</span> <span class="n">int2bytes</span><span class="p">(</span><span class="n">pn</span><span class="o">.</span><span class="n">e</span><span class="p">)})</span></div>
 </div>
@@ -414,9 +433,10 @@
 <div class="viewcode-block" id="PS256.verify">
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.PS256.verify">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">signature</span><span class="p">):</span>
-        <span class="n">rsa</span><span class="o">.</span><span class="n">RSAPublicNumbers</span><span class="p">(</span><span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]),</span> <span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]))</span><span class="o">.</span><span class="n">public_key</span><span class="p">(</span>
-            <span class="n">default_backend</span><span class="p">()</span>
-        <span class="p">)</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="n">rsa</span><span class="o">.</span><span class="n">RSAPublicNumbers</span><span class="p">(</span>
+            <span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]),</span> <span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">public_key</span><span class="p">()</span>
+        <span class="n">key</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span>
             <span class="n">signature</span><span class="p">,</span>
             <span class="n">message</span><span class="p">,</span>
             <span class="n">padding</span><span class="o">.</span><span class="n">PSS</span><span class="p">(</span>
@@ -430,7 +450,8 @@
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.PS256.from_cryptography_key">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">from_cryptography_key</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">public_key</span><span class="p">):</span>
-        <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">rsa</span><span class="o">.</span><span class="n">RSAPublicKey</span><span class="p">)</span>  <span class="c1"># nosec</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">rsa</span><span class="o">.</span><span class="n">RSAPublicKey</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Expected an RSA public key"</span><span class="p">)</span>
         <span class="n">pn</span> <span class="o">=</span> <span class="n">public_key</span><span class="o">.</span><span class="n">public_numbers</span><span class="p">()</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">({</span><span class="mi">1</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">:</span> <span class="bp">cls</span><span class="o">.</span><span class="n">ALGORITHM</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span> <span class="n">int2bytes</span><span class="p">(</span><span class="n">pn</span><span class="o">.</span><span class="n">n</span><span class="p">),</span> <span class="o">-</span><span class="mi">2</span><span class="p">:</span> <span class="n">int2bytes</span><span class="p">(</span><span class="n">pn</span><span class="o">.</span><span class="n">e</span><span class="p">)})</span></div>
 </div>
@@ -446,7 +467,7 @@
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.EdDSA.verify">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">signature</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">6</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Unsupported elliptic curve&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Unsupported elliptic curve"</span><span class="p">)</span>
         <span class="n">ed25519</span><span class="o">.</span><span class="n">Ed25519PublicKey</span><span class="o">.</span><span class="n">from_public_bytes</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">])</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span></div>
 
 
@@ -454,7 +475,8 @@
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.EdDSA.from_cryptography_key">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">from_cryptography_key</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">public_key</span><span class="p">):</span>
-        <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">ed25519</span><span class="o">.</span><span class="n">Ed25519PublicKey</span><span class="p">)</span>  <span class="c1"># nosec</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">ed25519</span><span class="o">.</span><span class="n">Ed25519PublicKey</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Expected an Ed25519 public key"</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
             <span class="p">{</span>
                 <span class="mi">1</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
@@ -487,7 +509,7 @@
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.Ed448.verify">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">signature</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">7</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Unsupported elliptic curve&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Unsupported elliptic curve"</span><span class="p">)</span>
         <span class="n">ed448</span><span class="o">.</span><span class="n">Ed448PublicKey</span><span class="o">.</span><span class="n">from_public_bytes</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">])</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span></div>
 
 
@@ -495,7 +517,8 @@
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.Ed448.from_cryptography_key">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">from_cryptography_key</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">public_key</span><span class="p">):</span>
-        <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">ed448</span><span class="o">.</span><span class="n">Ed448PublicKey</span><span class="p">)</span>  <span class="c1"># nosec</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">ed448</span><span class="o">.</span><span class="n">Ed448PublicKey</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Expected an Ed448 public key"</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
             <span class="p">{</span>
                 <span class="mi">1</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
@@ -514,21 +537,23 @@
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.RS1">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">RS1</span><span class="p">(</span><span class="n">CoseKey</span><span class="p">):</span>
     <span class="n">ALGORITHM</span> <span class="o">=</span> <span class="o">-</span><span class="mi">65535</span>
-    <span class="n">_HASH_ALG</span> <span class="o">=</span> <span class="n">hashes</span><span class="o">.</span><span class="n">SHA1</span><span class="p">()</span>  <span class="c1"># nosec</span>
+    <span class="n">_HASH_ALG</span> <span class="o">=</span> <span class="n">hashes</span><span class="o">.</span><span class="n">SHA1</span><span class="p">()</span>  <span class="c1"># noqa: S303</span>
 
 <div class="viewcode-block" id="RS1.verify">
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.RS1.verify">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">signature</span><span class="p">):</span>
-        <span class="n">rsa</span><span class="o">.</span><span class="n">RSAPublicNumbers</span><span class="p">(</span><span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]),</span> <span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]))</span><span class="o">.</span><span class="n">public_key</span><span class="p">(</span>
-            <span class="n">default_backend</span><span class="p">()</span>
-        <span class="p">)</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">padding</span><span class="o">.</span><span class="n">PKCS1v15</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_HASH_ALG</span><span class="p">)</span></div>
+        <span class="n">key</span> <span class="o">=</span> <span class="n">rsa</span><span class="o">.</span><span class="n">RSAPublicNumbers</span><span class="p">(</span>
+            <span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]),</span> <span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">public_key</span><span class="p">()</span>
+        <span class="n">key</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">padding</span><span class="o">.</span><span class="n">PKCS1v15</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_HASH_ALG</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="RS1.from_cryptography_key">
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.RS1.from_cryptography_key">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">from_cryptography_key</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">public_key</span><span class="p">):</span>
-        <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">rsa</span><span class="o">.</span><span class="n">RSAPublicKey</span><span class="p">)</span>  <span class="c1"># nosec</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">rsa</span><span class="o">.</span><span class="n">RSAPublicKey</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Expected an RSA public key"</span><span class="p">)</span>
         <span class="n">pn</span> <span class="o">=</span> <span class="n">public_key</span><span class="o">.</span><span class="n">public_numbers</span><span class="p">()</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">({</span><span class="mi">1</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">:</span> <span class="bp">cls</span><span class="o">.</span><span class="n">ALGORITHM</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span> <span class="n">int2bytes</span><span class="p">(</span><span class="n">pn</span><span class="o">.</span><span class="n">n</span><span class="p">),</span> <span class="o">-</span><span class="mi">2</span><span class="p">:</span> <span class="n">int2bytes</span><span class="p">(</span><span class="n">pn</span><span class="o">.</span><span class="n">e</span><span class="p">)})</span></div>
 </div>
@@ -545,19 +570,18 @@
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.ES256K.verify">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">signature</span><span class="p">):</span>
         <span class="k">if</span> <span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">8</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Unsupported elliptic curve&quot;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Unsupported elliptic curve"</span><span class="p">)</span>
         <span class="n">ec</span><span class="o">.</span><span class="n">EllipticCurvePublicNumbers</span><span class="p">(</span>
             <span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]),</span> <span class="n">bytes2int</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">3</span><span class="p">]),</span> <span class="n">ec</span><span class="o">.</span><span class="n">SECP256K1</span><span class="p">()</span>
-        <span class="p">)</span><span class="o">.</span><span class="n">public_key</span><span class="p">(</span><span class="n">default_backend</span><span class="p">())</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span>
-            <span class="n">signature</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">ec</span><span class="o">.</span><span class="n">ECDSA</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_HASH_ALG</span><span class="p">)</span>
-        <span class="p">)</span></div>
+        <span class="p">)</span><span class="o">.</span><span class="n">public_key</span><span class="p">()</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">ec</span><span class="o">.</span><span class="n">ECDSA</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_HASH_ALG</span><span class="p">))</span></div>
 
 
 <div class="viewcode-block" id="ES256K.from_cryptography_key">
 <a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.ES256K.from_cryptography_key">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">from_cryptography_key</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">public_key</span><span class="p">):</span>
-        <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">ec</span><span class="o">.</span><span class="n">EllipticCurvePublicKey</span><span class="p">)</span>  <span class="c1"># nosec</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">ec</span><span class="o">.</span><span class="n">EllipticCurvePublicKey</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Expected an elliptic curve public key"</span><span class="p">)</span>
         <span class="n">pn</span> <span class="o">=</span> <span class="n">public_key</span><span class="o">.</span><span class="n">public_numbers</span><span class="p">()</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
             <span class="p">{</span>
@@ -570,6 +594,174 @@
         <span class="p">)</span></div>
 </div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_cose2key</span><span class="p">(</span><span class="n">cose</span><span class="p">:</span> <span class="n">CoseKey</span><span class="p">,</span> <span class="n">curve</span><span class="p">:</span> <span class="n">ec</span><span class="o">.</span><span class="n">EllipticCurve</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ec</span><span class="o">.</span><span class="n">EllipticCurvePublicKey</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">ec</span><span class="o">.</span><span class="n">EllipticCurvePublicNumbers</span><span class="p">(</span>
+        <span class="n">bytes2int</span><span class="p">(</span><span class="n">cose</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]),</span> <span class="n">bytes2int</span><span class="p">(</span><span class="n">cose</span><span class="p">[</span><span class="o">-</span><span class="mi">3</span><span class="p">]),</span> <span class="n">curve</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">public_key</span><span class="p">()</span>
+
+
+<span class="c1"># ESP256-split using private key derived by ARKG-P256</span>
+<span class="c1"># https://www.ietf.org/archive/id/draft-bradleylundberg-cfrg-arkg-11.html#name-cose-algorithms</span>
+<span class="n">ESP256_SPLIT_ARKG_PLACEHOLDER</span> <span class="o">=</span> <span class="o">-</span><span class="mi">65539</span>  <span class="c1"># placeholder value</span>
+
+
+<div class="viewcode-block" id="ARKG_P256_PLACEHOLDER">
+<a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.ARKG_P256_PLACEHOLDER">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ARKG_P256_PLACEHOLDER</span><span class="p">(</span><span class="n">CoseKey</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    https://www.ietf.org/archive/id/draft-bradleylundberg-cfrg-arkg-11.html#ARKG-P256</span>
+
+<span class="sd">    The identifier ARKG-P256 represents the following ARKG instance:</span>
+
+<span class="sd">        BL: Elliptic curve addition as described in Section 3.1 with the parameters:</span>
+
+<span class="sd">            crv: The NIST curve secp256r1 [SEC2].</span>
+
+<span class="sd">            hash-to-crv-suite: P256_XMD:SHA-256_SSWU_RO_ [RFC9380].</span>
+
+<span class="sd">            DST_ext: 'ARKG-P256'.</span>
+
+<span class="sd">        KEM: ECDH as described in Section 3.3 with the parameters:</span>
+
+<span class="sd">            crv: The NIST curve secp256r1 [SEC2].</span>
+
+<span class="sd">            Hash: SHA-256 [FIPS 180-4].</span>
+
+<span class="sd">            hash-to-crv-suite: P256_XMD:SHA-256_SSWU_RO_ [RFC9380].</span>
+
+<span class="sd">            DST_ext: 'ARKG-P256'.</span>
+<span class="sd">    """</span>
+
+    <span class="n">ALGORITHM</span> <span class="o">=</span> <span class="o">-</span><span class="mi">65700</span>  <span class="c1"># placeholder value</span>
+
+    <span class="n">_CRV</span> <span class="o">=</span> <span class="n">ec</span><span class="o">.</span><span class="n">SECP256R1</span><span class="p">()</span>
+    <span class="n">_ARKG</span> <span class="o">=</span> <span class="n">arkg</span><span class="o">.</span><span class="n">_ARKG</span><span class="p">(</span>
+        <span class="n">bl</span><span class="o">=</span><span class="n">arkg</span><span class="o">.</span><span class="n">_BL</span><span class="p">(</span><span class="n">crv</span><span class="o">=</span><span class="n">_CRV</span><span class="p">,</span> <span class="n">Hash</span><span class="o">=</span><span class="n">hashes</span><span class="o">.</span><span class="n">SHA256</span><span class="p">(),</span> <span class="n">DST_ext</span><span class="o">=</span><span class="sa">b</span><span class="s2">"ARKG-P256"</span><span class="p">),</span>
+        <span class="n">kem</span><span class="o">=</span><span class="n">arkg</span><span class="o">.</span><span class="n">_KEM</span><span class="p">(</span><span class="n">crv</span><span class="o">=</span><span class="n">_CRV</span><span class="p">,</span> <span class="n">Hash</span><span class="o">=</span><span class="n">hashes</span><span class="o">.</span><span class="n">SHA256</span><span class="p">(),</span> <span class="n">DST_ext</span><span class="o">=</span><span class="sa">b</span><span class="s2">"ARKG-ECDH.ARKG-P256"</span><span class="p">),</span>
+    <span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pk_bl</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CoseKey</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">CoseKey</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pk_kem</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CoseKey</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">CoseKey</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">])</span>
+
+<div class="viewcode-block" id="ARKG_P256_PLACEHOLDER.derive_public_key">
+<a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.ARKG_P256_PLACEHOLDER.derive_public_key">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">derive_public_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ikm</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">CoseKey</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">]:</span>
+        <span class="n">pk</span><span class="p">,</span> <span class="n">kh</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ARKG</span><span class="o">.</span><span class="n">derive_public_key</span><span class="p">(</span>
+            <span class="n">_cose2key</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pk_bl</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_CRV</span><span class="p">),</span>
+            <span class="n">_cose2key</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pk_kem</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_CRV</span><span class="p">),</span>
+            <span class="n">ikm</span><span class="p">,</span>
+            <span class="n">ctx</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">point_enc</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">public_bytes</span><span class="p">(</span>
+            <span class="n">serialization</span><span class="o">.</span><span class="n">Encoding</span><span class="o">.</span><span class="n">X962</span><span class="p">,</span> <span class="n">serialization</span><span class="o">.</span><span class="n">PublicFormat</span><span class="o">.</span><span class="n">UncompressedPoint</span>
+        <span class="p">)</span>
+        <span class="n">ln</span> <span class="o">=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">point_enc</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span>
+
+        <span class="n">pk_cose</span> <span class="o">=</span> <span class="n">ESP256</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="mi">1</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>  <span class="c1"># kty: EC</span>
+                <span class="o">-</span><span class="mi">1</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+                <span class="o">-</span><span class="mi">2</span><span class="p">:</span> <span class="n">point_enc</span><span class="p">[</span><span class="mi">1</span> <span class="p">:</span> <span class="n">ln</span> <span class="o">+</span> <span class="mi">1</span><span class="p">],</span>  <span class="c1"># x-coordinate</span>
+                <span class="o">-</span><span class="mi">3</span><span class="p">:</span> <span class="n">point_enc</span><span class="p">[</span><span class="mi">1</span> <span class="o">+</span> <span class="n">ln</span> <span class="p">:],</span>  <span class="c1"># y-coordinate</span>
+            <span class="p">}</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="o">-</span><span class="mi">3</span> <span class="ow">in</span> <span class="bp">self</span><span class="p">:</span>
+            <span class="n">pk_cose</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">3</span><span class="p">]</span>  <span class="c1"># alg: dkalg (-3) of the public seed</span>
+
+        <span class="c1"># COSE_Sign_Args: https://www.ietf.org/archive/id/draft-bradleylundberg-cfrg-arkg-11.html#name-cose-signing-arguments</span>
+        <span class="n">args</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="mi">3</span><span class="p">:</span> <span class="n">ESP256_SPLIT_ARKG_PLACEHOLDER</span><span class="p">,</span>
+            <span class="o">-</span><span class="mi">1</span><span class="p">:</span> <span class="n">kh</span><span class="p">,</span>
+            <span class="o">-</span><span class="mi">2</span><span class="p">:</span> <span class="n">ctx</span><span class="p">,</span>
+        <span class="p">}</span>
+
+        <span class="k">return</span> <span class="n">pk_cose</span><span class="p">,</span> <span class="n">args</span></div>
+</div>
+
+
+
+<span class="c1"># MLDSA support was added in cryptography 47.0.0, and requires a supported backend</span>
+<span class="k">if</span> <span class="n">_mldsa</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">cryptography.hazmat.primitives.asymmetric</span><span class="w"> </span><span class="kn">import</span> <span class="n">mldsa</span>
+
+<div class="viewcode-block" id="MLDSA44">
+<a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.MLDSA44">[docs]</a>
+    <span class="k">class</span><span class="w"> </span><span class="nc">MLDSA44</span><span class="p">(</span><span class="n">CoseKey</span><span class="p">):</span>
+        <span class="n">ALGORITHM</span> <span class="o">=</span> <span class="o">-</span><span class="mi">48</span>
+
+<div class="viewcode-block" id="MLDSA44.verify">
+<a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.MLDSA44.verify">[docs]</a>
+        <span class="k">def</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">signature</span><span class="p">):</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">7</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Invalid key type"</span><span class="p">)</span>
+            <span class="n">pk</span> <span class="o">=</span> <span class="n">mldsa</span><span class="o">.</span><span class="n">MLDSA44PublicKey</span><span class="o">.</span><span class="n">from_public_bytes</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+            <span class="n">pk</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="MLDSA44.from_cryptography_key">
+<a class="viewcode-back" href="../../autoapi/fido2/cose/index.html#fido2.client.MLDSA44.from_cryptography_key">[docs]</a>
+        <span class="nd">@classmethod</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">from_cryptography_key</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">public_key</span><span class="p">):</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">mldsa</span><span class="o">.</span><span class="n">MLDSA44PublicKey</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Expected an ML-DSA-44 public key"</span><span class="p">)</span>
+            <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
+                <span class="p">{</span>
+                    <span class="mi">1</span><span class="p">:</span> <span class="mi">7</span><span class="p">,</span>
+                    <span class="mi">3</span><span class="p">:</span> <span class="bp">cls</span><span class="o">.</span><span class="n">ALGORITHM</span><span class="p">,</span>
+                    <span class="o">-</span><span class="mi">1</span><span class="p">:</span> <span class="n">public_key</span><span class="o">.</span><span class="n">public_bytes_raw</span><span class="p">(),</span>
+                <span class="p">}</span>
+            <span class="p">)</span></div>
+</div>
+
+
+    <span class="k">class</span><span class="w"> </span><span class="nc">MLDSA65</span><span class="p">(</span><span class="n">CoseKey</span><span class="p">):</span>
+        <span class="n">ALGORITHM</span> <span class="o">=</span> <span class="o">-</span><span class="mi">49</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">signature</span><span class="p">):</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">7</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Invalid key type"</span><span class="p">)</span>
+            <span class="n">pk</span> <span class="o">=</span> <span class="n">mldsa</span><span class="o">.</span><span class="n">MLDSA65PublicKey</span><span class="o">.</span><span class="n">from_public_bytes</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+            <span class="n">pk</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span>
+
+        <span class="nd">@classmethod</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">from_cryptography_key</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">public_key</span><span class="p">):</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">mldsa</span><span class="o">.</span><span class="n">MLDSA65PublicKey</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Expected an ML-DSA-65 public key"</span><span class="p">)</span>
+            <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
+                <span class="p">{</span>
+                    <span class="mi">1</span><span class="p">:</span> <span class="mi">7</span><span class="p">,</span>
+                    <span class="mi">3</span><span class="p">:</span> <span class="bp">cls</span><span class="o">.</span><span class="n">ALGORITHM</span><span class="p">,</span>
+                    <span class="o">-</span><span class="mi">1</span><span class="p">:</span> <span class="n">public_key</span><span class="o">.</span><span class="n">public_bytes_raw</span><span class="p">(),</span>
+                <span class="p">}</span>
+            <span class="p">)</span>
+
+    <span class="k">class</span><span class="w"> </span><span class="nc">MLDSA87</span><span class="p">(</span><span class="n">CoseKey</span><span class="p">):</span>
+        <span class="n">ALGORITHM</span> <span class="o">=</span> <span class="o">-</span><span class="mi">50</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">signature</span><span class="p">):</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">7</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Invalid key type"</span><span class="p">)</span>
+            <span class="n">pk</span> <span class="o">=</span> <span class="n">mldsa</span><span class="o">.</span><span class="n">MLDSA87PublicKey</span><span class="o">.</span><span class="n">from_public_bytes</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+            <span class="n">pk</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span>
+
+        <span class="nd">@classmethod</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">from_cryptography_key</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">public_key</span><span class="p">):</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">public_key</span><span class="p">,</span> <span class="n">mldsa</span><span class="o">.</span><span class="n">MLDSA87PublicKey</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"Expected an ML-DSA-87 public key"</span><span class="p">)</span>
+            <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
+                <span class="p">{</span>
+                    <span class="mi">1</span><span class="p">:</span> <span class="mi">7</span><span class="p">,</span>
+                    <span class="mi">3</span><span class="p">:</span> <span class="bp">cls</span><span class="o">.</span><span class="n">ALGORITHM</span><span class="p">,</span>
+                    <span class="o">-</span><span class="mi">1</span><span class="p">:</span> <span class="n">public_key</span><span class="o">.</span><span class="n">public_bytes_raw</span><span class="p">(),</span>
+                <span class="p">}</span>
+            <span class="p">)</span>
 </pre></div>
 
            </div>

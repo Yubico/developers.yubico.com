@@ -25,12 +25,14 @@ Classes
    fido2.ctap2.extensions.CredBlobExtension
    fido2.ctap2.extensions.CredProtectExtension
    fido2.ctap2.extensions.MinPinLengthExtension
+   fido2.ctap2.extensions.PinComplexityPolicyExtension
    fido2.ctap2.extensions.CredentialPropertiesOutput
    fido2.ctap2.extensions.CredPropsExtension
    fido2.ctap2.extensions.PaymentCurrencyAmount
    fido2.ctap2.extensions.PaymentCredentialInstrument
    fido2.ctap2.extensions.AuthenticationExtensionsPaymentInputs
    fido2.ctap2.extensions.ThirdPartyPaymentExtension
+   fido2.ctap2.extensions.PreviewSignExtension
 
 
 Module Contents
@@ -206,7 +208,7 @@ Module Contents
 
 
    .. py:attribute:: eval_by_credential
-      :type:  Mapping[str, AuthenticatorExtensionsPRFValues] | None
+      :type:  collections.abc.Mapping[str, AuthenticatorExtensionsPRFValues] | None
       :value: None
 
 
@@ -409,7 +411,7 @@ Module Contents
    https://fidoalliance.org/specs/fido-v2.1-rd-20201208/fido-client-to-authenticator-protocol-v2.1-rd-20201208.html#sctn-credProtect-extension
 
 
-   .. py:class:: POLICY(*args, **kwds)
+   .. py:class:: POLICY
 
       Bases: :py:obj:`enum.Enum`
 
@@ -467,6 +469,11 @@ Module Contents
 
 
 
+      .. py:method:: str2int(policy)
+         :classmethod:
+
+
+
 
    .. py:attribute:: NAME
       :value: 'credProtect'
@@ -497,6 +504,33 @@ Module Contents
 
    .. py:attribute:: NAME
       :value: 'minPinLength'
+
+
+
+   .. py:method:: is_supported(ctap)
+
+      Whether or not the extension is supported by the authenticator.
+
+
+
+   .. py:method:: make_credential(ctap, options, pin_protocol)
+
+      Start client extension processing for registration.
+
+
+
+.. py:class:: PinComplexityPolicyExtension
+
+   Bases: :py:obj:`Ctap2Extension`
+
+
+   Implements the PIN Complexity Policy (pinComplexityPolicy) CTAP2 extension.
+
+   https://fidoalliance.org/specs/fido-v2.1-rd-20201208/fido-client-to-authenticator-protocol-v2.1-rd-20201208.html#sctn-minpinlength-extension
+
+
+   .. py:attribute:: NAME
+      :value: 'pinComplexityPolicy'
 
 
 
@@ -660,6 +694,42 @@ Module Contents
 
    .. py:attribute:: NAME
       :value: 'thirdPartyPayment'
+
+
+
+   .. py:method:: is_supported(ctap)
+
+      Whether or not the extension is supported by the authenticator.
+
+
+
+   .. py:method:: make_credential(ctap, options, pin_protocol)
+
+      Start client extension processing for registration.
+
+
+
+   .. py:method:: get_assertion(ctap, options, pin_protocol)
+
+      Start client extension processing for authentication.
+
+
+
+.. py:class:: PreviewSignExtension
+
+   Bases: :py:obj:`Ctap2Extension`
+
+
+   WARNING: This extension is currently in DRAFT.
+   It is to be considered experimental, and NOT part of the stable API of this library.
+
+   Implements version 4-SNAPSHOT-2025-08-21T15:00 of the sign CTAP2 extension.
+
+   https://github.com/yubicolabs/webauthn-sign-extension
+
+
+   .. py:attribute:: NAME
+      :value: 'previewSign'
 
 
 

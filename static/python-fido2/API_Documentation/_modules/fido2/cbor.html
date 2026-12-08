@@ -5,18 +5,18 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>fido2.cbor &mdash; python-fido2 2.0.0 documentation</title>
+  <title>fido2.cbor &mdash; python-fido2 2.3.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
-      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
 
   
     <link rel="shortcut icon" href="../../_static/favicon.ico"/>
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=51b770b3"></script>
-      <script src="../../_static/doctools.js?v=9bcbadda"></script>
-      <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../../_static/documentation_options.js?v=c3c8ae58"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" /> 
@@ -86,7 +86,7 @@
 <span class="c1">#       with the distribution.</span>
 <span class="c1">#</span>
 <span class="c1"># THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS</span>
-<span class="c1"># &quot;AS IS&quot; AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT</span>
+<span class="c1"># "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT</span>
 <span class="c1"># LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS</span>
 <span class="c1"># FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE</span>
 <span class="c1"># COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,</span>
@@ -99,20 +99,24 @@
 <span class="c1"># POSSIBILITY OF SUCH DAMAGE.</span>
 
 
-<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">"""</span>
 <span class="sd">Minimal CBOR implementation supporting a subset of functionality and types</span>
 <span class="sd">required for FIDO 2 CTAP.</span>
 
 <span class="sd">Use the :func:`encode`, :func:`decode` and :func:`decode_from` functions to encode</span>
 <span class="sd">and decode objects to/from CBOR.</span>
-<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">struct</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Sequence</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">UnionType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">,</span> <span class="n">TypeAlias</span>
 
-<span class="n">CborType</span> <span class="o">=</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
+<span class="n">CborType</span><span class="p">:</span> <span class="n">TypeAlias</span> <span class="o">=</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
+
+<span class="c1"># TODO: Requires Python 3.12, replace with collections.abc.Buffer</span>
+<span class="n">Buffer</span><span class="p">:</span> <span class="n">TypeAlias</span> <span class="o">=</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="nb">bytearray</span> <span class="o">|</span> <span class="nb">memoryview</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_dump_int</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">mt</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
@@ -121,25 +125,27 @@
         <span class="n">data</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span> <span class="o">-</span> <span class="n">data</span>
 
     <span class="n">mt</span> <span class="o">=</span> <span class="n">mt</span> <span class="o">&lt;&lt;</span> <span class="mi">5</span>
+    <span class="n">fmt</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">args</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">data</span> <span class="o">&lt;=</span> <span class="mi">23</span><span class="p">:</span>
-        <span class="n">args</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;&gt;B&quot;</span><span class="p">,</span> <span class="n">mt</span> <span class="o">|</span> <span class="n">data</span><span class="p">)</span>
+        <span class="n">fmt</span><span class="p">,</span> <span class="n">args</span> <span class="o">=</span> <span class="s2">"&gt;B"</span><span class="p">,</span> <span class="p">(</span><span class="n">mt</span> <span class="o">|</span> <span class="n">data</span><span class="p">,)</span>
     <span class="k">elif</span> <span class="n">data</span> <span class="o">&lt;=</span> <span class="mh">0xFF</span><span class="p">:</span>
-        <span class="n">args</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;&gt;BB&quot;</span><span class="p">,</span> <span class="n">mt</span> <span class="o">|</span> <span class="mi">24</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+        <span class="n">fmt</span><span class="p">,</span> <span class="n">args</span> <span class="o">=</span> <span class="s2">"&gt;BB"</span><span class="p">,</span> <span class="p">(</span><span class="n">mt</span> <span class="o">|</span> <span class="mi">24</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">data</span> <span class="o">&lt;=</span> <span class="mh">0xFFFF</span><span class="p">:</span>
-        <span class="n">args</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;&gt;BH&quot;</span><span class="p">,</span> <span class="n">mt</span> <span class="o">|</span> <span class="mi">25</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+        <span class="n">fmt</span><span class="p">,</span> <span class="n">args</span> <span class="o">=</span> <span class="s2">"&gt;BH"</span><span class="p">,</span> <span class="p">(</span><span class="n">mt</span> <span class="o">|</span> <span class="mi">25</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">data</span> <span class="o">&lt;=</span> <span class="mh">0xFFFFFFFF</span><span class="p">:</span>
-        <span class="n">args</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;&gt;BI&quot;</span><span class="p">,</span> <span class="n">mt</span> <span class="o">|</span> <span class="mi">26</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+        <span class="n">fmt</span><span class="p">,</span> <span class="n">args</span> <span class="o">=</span> <span class="s2">"&gt;BI"</span><span class="p">,</span> <span class="p">(</span><span class="n">mt</span> <span class="o">|</span> <span class="mi">26</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="n">args</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;&gt;BQ&quot;</span><span class="p">,</span> <span class="n">mt</span> <span class="o">|</span> <span class="mi">27</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">)</span>
+        <span class="n">fmt</span><span class="p">,</span> <span class="n">args</span> <span class="o">=</span> <span class="s2">"&gt;BQ"</span><span class="p">,</span> <span class="p">(</span><span class="n">mt</span> <span class="o">|</span> <span class="mi">27</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="n">fmt</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_dump_bool</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
-    <span class="k">return</span> <span class="sa">b</span><span class="s2">&quot;</span><span class="se">\xf5</span><span class="s2">&quot;</span> <span class="k">if</span> <span class="n">data</span> <span class="k">else</span> <span class="sa">b</span><span class="s2">&quot;</span><span class="se">\xf4</span><span class="s2">&quot;</span>
+    <span class="k">return</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\xf5</span><span class="s2">"</span> <span class="k">if</span> <span class="n">data</span> <span class="k">else</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\xf4</span><span class="s2">"</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_dump_list</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">CborType</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
-    <span class="k">return</span> <span class="n">_dump_int</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">),</span> <span class="n">mt</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span> <span class="o">+</span> <span class="sa">b</span><span class="s2">&quot;&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">encode</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">data</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">_dump_int</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">),</span> <span class="n">mt</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span> <span class="o">+</span> <span class="sa">b</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">encode</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">data</span><span class="p">])</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_sort_keys</span><span class="p">(</span><span class="n">entry</span><span class="p">):</span>
@@ -150,7 +156,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_dump_dict</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">CborType</span><span class="p">,</span> <span class="n">CborType</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
     <span class="n">items</span> <span class="o">=</span> <span class="p">[(</span><span class="n">encode</span><span class="p">(</span><span class="n">k</span><span class="p">),</span> <span class="n">encode</span><span class="p">(</span><span class="n">v</span><span class="p">))</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">()]</span>
     <span class="n">items</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="n">_sort_keys</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">_dump_int</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">),</span> <span class="n">mt</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span> <span class="o">+</span> <span class="sa">b</span><span class="s2">&quot;&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">k</span> <span class="o">+</span> <span class="n">v</span> <span class="k">for</span> <span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span> <span class="ow">in</span> <span class="n">items</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">_dump_int</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">),</span> <span class="n">mt</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span> <span class="o">+</span> <span class="sa">b</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">k</span> <span class="o">+</span> <span class="n">v</span> <span class="k">for</span> <span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span> <span class="ow">in</span> <span class="n">items</span><span class="p">])</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_dump_bytes</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
@@ -158,15 +164,15 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_dump_text</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
-    <span class="n">data_bytes</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">&quot;utf8&quot;</span><span class="p">)</span>
+    <span class="n">data_bytes</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf8"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">_dump_int</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data_bytes</span><span class="p">),</span> <span class="n">mt</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span> <span class="o">+</span> <span class="n">data_bytes</span>
 
 
-<span class="n">_SERIALIZERS</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">type</span><span class="p">,</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Any</span><span class="p">],</span> <span class="nb">bytes</span><span class="p">]]]</span> <span class="o">=</span> <span class="p">[</span>
+<span class="n">_SERIALIZERS</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">type</span> <span class="o">|</span> <span class="n">UnionType</span><span class="p">,</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Any</span><span class="p">],</span> <span class="nb">bytes</span><span class="p">]]]</span> <span class="o">=</span> <span class="p">[</span>
     <span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">_dump_bool</span><span class="p">),</span>
     <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">_dump_int</span><span class="p">),</span>
     <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">_dump_text</span><span class="p">),</span>
-    <span class="p">(</span><span class="nb">bytes</span><span class="p">,</span> <span class="n">_dump_bytes</span><span class="p">),</span>
+    <span class="p">(</span><span class="n">Buffer</span><span class="p">,</span> <span class="n">_dump_bytes</span><span class="p">),</span>
     <span class="p">(</span><span class="n">Mapping</span><span class="p">,</span> <span class="n">_dump_dict</span><span class="p">),</span>
     <span class="p">(</span><span class="n">Sequence</span><span class="p">,</span> <span class="n">_dump_list</span><span class="p">),</span>
 <span class="p">]</span>
@@ -175,15 +181,12 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_load_int</span><span class="p">(</span><span class="n">ai</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]:</span>
     <span class="k">if</span> <span class="n">ai</span> <span class="o">&lt;</span> <span class="mi">24</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">ai</span><span class="p">,</span> <span class="n">data</span>
-    <span class="k">elif</span> <span class="n">ai</span> <span class="o">==</span> <span class="mi">24</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">data</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
-    <span class="k">elif</span> <span class="n">ai</span> <span class="o">==</span> <span class="mi">25</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">struct</span><span class="o">.</span><span class="n">unpack_from</span><span class="p">(</span><span class="s2">&quot;&gt;H&quot;</span><span class="p">,</span> <span class="n">data</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="mi">2</span><span class="p">:]</span>
-    <span class="k">elif</span> <span class="n">ai</span> <span class="o">==</span> <span class="mi">26</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">struct</span><span class="o">.</span><span class="n">unpack_from</span><span class="p">(</span><span class="s2">&quot;&gt;I&quot;</span><span class="p">,</span> <span class="n">data</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="mi">4</span><span class="p">:]</span>
-    <span class="k">elif</span> <span class="n">ai</span> <span class="o">==</span> <span class="mi">27</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">struct</span><span class="o">.</span><span class="n">unpack_from</span><span class="p">(</span><span class="s2">&quot;&gt;Q&quot;</span><span class="p">,</span> <span class="n">data</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="mi">8</span><span class="p">:]</span>
-    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Invalid additional information&quot;</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">ai</span> <span class="o">&lt;=</span> <span class="mi">27</span><span class="p">:</span>
+        <span class="n">size</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="p">(</span><span class="n">ai</span> <span class="o">-</span> <span class="mi">24</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">size</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Truncated CBOR integer or length"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">data</span><span class="p">[:</span><span class="n">size</span><span class="p">],</span> <span class="s2">"big"</span><span class="p">),</span> <span class="n">data</span><span class="p">[</span><span class="n">size</span><span class="p">:]</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Invalid additional information"</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_load_nint</span><span class="p">(</span><span class="n">ai</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]:</span>
@@ -197,12 +200,14 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_load_bytes</span><span class="p">(</span><span class="n">ai</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]:</span>
     <span class="n">ln</span><span class="p">,</span> <span class="n">data</span> <span class="o">=</span> <span class="n">_load_int</span><span class="p">(</span><span class="n">ai</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">ln</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Truncated CBOR string"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">data</span><span class="p">[:</span><span class="n">ln</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="n">ln</span><span class="p">:]</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_load_text</span><span class="p">(</span><span class="n">ai</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]:</span>
     <span class="n">enc</span><span class="p">,</span> <span class="n">rest</span> <span class="o">=</span> <span class="n">_load_bytes</span><span class="p">(</span><span class="n">ai</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">enc</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">&quot;utf8&quot;</span><span class="p">),</span> <span class="n">rest</span>
+    <span class="k">return</span> <span class="n">enc</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf8"</span><span class="p">),</span> <span class="n">rest</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_load_array</span><span class="p">(</span><span class="n">ai</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="n">CborType</span><span class="p">],</span> <span class="nb">bytes</span><span class="p">]:</span>
@@ -219,6 +224,8 @@
     <span class="n">values</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">ln</span><span class="p">):</span>
         <span class="n">k</span><span class="p">,</span> <span class="n">data</span> <span class="o">=</span> <span class="n">decode_from</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">values</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Duplicate CBOR map key"</span><span class="p">)</span>
         <span class="n">v</span><span class="p">,</span> <span class="n">data</span> <span class="o">=</span> <span class="n">decode_from</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
         <span class="n">values</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span>
     <span class="k">return</span> <span class="n">values</span><span class="p">,</span> <span class="n">data</span>
@@ -238,22 +245,24 @@
 <div class="viewcode-block" id="encode">
 <a class="viewcode-back" href="../../autoapi/fido2/cbor/index.html#fido2.cbor.encode">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">encode</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">CborType</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Encodes data to a CBOR byte string.&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""Encodes data to a CBOR byte string."""</span>
     <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">_SERIALIZERS</span><span class="p">:</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span>
             <span class="k">return</span> <span class="n">v</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
-    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unsupported value: </span><span class="si">{</span><span class="n">data</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span></div>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unsupported value: </span><span class="si">{</span><span class="n">data</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span></div>
 
 
 
 <div class="viewcode-block" id="decode_from">
 <a class="viewcode-back" href="../../autoapi/fido2/cbor/index.html#fido2.cbor.decode_from">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">decode_from</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Decodes a CBOR-encoded value from the start of a byte string.</span>
+<span class="w">    </span><span class="sd">"""Decodes a CBOR-encoded value from the start of a byte string.</span>
 
 <span class="sd">    Additional data after a valid CBOR object is returned as well.</span>
 
-<span class="sd">    :return: The decoded object, and any remaining data.&quot;&quot;&quot;</span>
+<span class="sd">    :return: The decoded object, and any remaining data."""</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">data</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Unexpected end of CBOR data"</span><span class="p">)</span>
     <span class="n">fb</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="k">return</span> <span class="n">_DESERIALIZERS</span><span class="p">[</span><span class="n">fb</span> <span class="o">&gt;&gt;</span> <span class="mi">5</span><span class="p">](</span><span class="n">fb</span> <span class="o">&amp;</span> <span class="mb">0b11111</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span></div>
 
@@ -262,13 +271,13 @@
 <div class="viewcode-block" id="decode">
 <a class="viewcode-back" href="../../autoapi/fido2/cbor/index.html#fido2.cbor.decode">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">decode</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CborType</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Decodes data from a CBOR-encoded byte string.</span>
+<span class="w">    </span><span class="sd">"""Decodes data from a CBOR-encoded byte string.</span>
 
 <span class="sd">    Also validates that no extra data follows the encoded object.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">value</span><span class="p">,</span> <span class="n">rest</span> <span class="o">=</span> <span class="n">decode_from</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">rest</span> <span class="o">!=</span> <span class="sa">b</span><span class="s2">&quot;&quot;</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Extraneous data&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">rest</span> <span class="o">!=</span> <span class="sa">b</span><span class="s2">""</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Extraneous data"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">value</span></div>
 
 </pre></div>
