@@ -27,6 +27,12 @@ SIG_SUFFIXES = ['sig', 'asc']
 SUFFIXES = SIG_SUFFIXES + \
     ['tar', 'gz', 'tgz', 'xz', 'zip', 'exe', 'pkg', 'cap', 'apk', 'msi', 'pdf', 'AppImage']
 
+PRERELEASE_ORDER = {'alpha': 0, 'beta': 1, 'rc': 2}
+VERSION_PATTERN = re.compile(
+    r"\b\d+\.\d+(?:\.\d+)?[a-z]?\b"
+    r"(?:-(?:alpha|beta|rc)\.\d+\b)?"
+)
+
 
 def classifier(filename):
     # Make sure that the specific classifiers come before the general ones so they are matched first. Tex 'win32' should come before 'win'
@@ -38,9 +44,7 @@ def classifier(filename):
         return None
 
 def version(filename):
-    vp = re.compile(r"\b\d+\.\d+(\.\d+)?[a-z]?\b")
-    version = vp.search(filename).group()
-    return version, classifier(filename)
+    return VERSION_PATTERN.search(filename).group(), classifier(filename)
 
 def version_with_classifier(filename):
     vers, classifier = version(filename)
@@ -55,8 +59,16 @@ def extract_versions(files):
         v, classifier = version(fname)
         if v not in versions:
             versions.append(v)
-    versions.sort(key=LooseVersion, reverse=True)
+    versions.sort(key=release_sort_key, reverse=True)
     return versions
+
+
+def release_sort_key(version):
+    base, separator, prerelease = version.partition('-')
+    if separator:
+        channel, number = prerelease.split('.')
+        return LooseVersion(base), PRERELEASE_ORDER[channel], int(number)
+    return LooseVersion(base), len(PRERELEASE_ORDER), 0
 
 
 def is_sig(fname):
@@ -157,10 +169,12 @@ class ReleasesModule(Module):
                 f.writelines(redirects)
 
     def _create_latest(self, entries, path, relpath):
-        ret = 'RewriteEngine On\n'
+        ret = ''
         created = {}
         for entry in entries:
-            ver = entry["version"]
+            if '-' in entry["version"]:
+                continue
+            ver = re.escape(entry["version"])
             for f in entry["files"]:
                 name = f["filename"]
                 sig = f["sig"]
@@ -179,7 +193,7 @@ class ReleasesModule(Module):
                         redir = 'RewriteRule ^%s/%s$ %%{ENV:REQUEST_PROTO}://%%{HTTP_HOST}/%s/%s [L,R=302]\n' % (
                                 relpath, link, path, sig)
                         ret += redir
-        return ret
+        return 'RewriteEngine On\n' + ret if ret else ''
 
     def _post_run(self):
         if os.environ.get('NORELEASES'):
