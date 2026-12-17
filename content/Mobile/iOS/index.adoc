@@ -6,38 +6,77 @@ NOTE: For developers currently supporting FIDO2 security keys using the WebAuthn
 
 The above article covers two paths that developers can take for supporting YubiKeys on mobile.
 
-*1.* Using the native iOS/iPadOS libraries and mobile Safari browser as of iOS 13.3 or 
+*1.* Using the native iOS/iPadOS libraries and mobile Safari browser as of iOS 13.3 or later.
 
-*2.* Use the Yubico iOS SDK integrated into a native app to support other features available on a YubiKey.
+*2.* Use the Yubico Swift SDK integrated into a native app to support other features available on a YubiKey.
 
-For path #2, get started with the Yubico iOS SDK below.
+For path #2, get started with the Yubico Swift SDK below.
 
 If you run into any issues during the development process, fill out a https://support.yubico.com/support/tickets/new[developer support ticket] and our team will be happy to assist you.
 
-=== Yubico iOS SDK
+=== Yubico Swift SDK
 
-The Yubico Mobile iOS SDK is an iOS library provided by Yubico to interact with YubiKeys on iOS devices.
+The Yubico Swift SDK (`yubikit-swift`, also known as YubiKit) is a Swift library provided by Yubico to interact with YubiKeys on iOS and macOS. It is built on Swift concurrency (async/await) and is distributed through Swift Package Manager.
 
-* https://github.com/Yubico/yubikit-ios[Download iOS SDK]
+* link:https://github.com/Yubico/yubikit-swift[yubikit-swift on GitHub]
+* link:https://yubico.github.io/yubikit-swift/documentation/yubikit/gettingstarted/[Getting Started Guide]
+* link:https://yubico.github.io/yubikit-swift/documentation/yubikit/[API Documentation]
+* link:/yubikit-swift/[Overview of the SDK]
 
-The library supports NFC-enabled YubiKeys and the Lightning connector YubiKey 5Ci. This library provides the APIs to interact with the following features of a YubiKey:
+*Requirements:* iOS 16.0+ or macOS 13.0+.
 
-https://github.com/Yubico/yubikit-ios/blob/master/docs/fido2.md[FIDO] - Provides FIDO2 operations accessible via the YKFKeyFIDO2Service.
+*Connections:* NFC, Lightning (YubiKey 5Ci) and USB-C.
 
-https://github.com/Yubico/yubikit-ios/blob/master/docs/u2f.md[U2F] - Provides U2F operations accessible via the YKFKeyU2FService.
+The SDK provides the APIs to interact with the following features of a YubiKey:
 
-https://github.com/Yubico/yubikit-ios/blob/master/docs/oath.md[OATH] - Allows applications, such as an authenticator app to store OATH TOTP and HOTP secrets on a YubiKey and generate one-time passwords.
+*FIDO2 / CTAP2* - WebAuthn credential creation and authentication, and FIDO2 device management.
 
-https://github.com/Yubico/yubikit-ios/blob/master/docs/otp.md[OTP] - Provides implementation classes to obtain YubiKey OTP via accessory (5Ci) or NFC.
+*OATH* - Allows applications, such as an authenticator app, to store OATH TOTP and HOTP credentials on a YubiKey and generate one-time passwords.
 
-https://github.com/Yubico/yubikit-ios/blob/master/docs/raw.md[RAW] - Allows sending raw commands to YubiKeys over two channels: YKFKeyRawCommandService or over a PC/SC like interface.
+*PIV* - Manage X.509 certificates, generate keys (RSA, ECDSA, Curve25519) and perform cryptographic operations with the YubiKey's smart card application.
 
-https://github.com/Yubico/yubikit-ios/blob/master/docs/chr.md[Challenge-response] - Provides a method to use HMAC-SHA1 challenge-response.
+*Management* - Read information such as the serial number and firmware version, and configure the YubiKey.
 
-In addition, the library provides a https://github.com/Yubico/yubikit-ios/tree/master/YubiKitDemo[demo application] which shows a complete example of how to integrate and use all the features of the library in an iOS project.
+*Secure Channel Protocol* - Encrypted communication using SCP03 and SCP11.
+
+NOTE: Yubico OTP, FIDO U2F, HMAC-SHA1 challenge-response and raw APDU / PC/SC access are not listed among the supported applications of the Swift SDK. These were provided by the archived link:/yubikit-ios/[Objective-C SDK (`yubikit-ios`)].
+
+// TODO: Revisit with engineering: add Swift guidance/examples for OTP, U2F, challenge-response and raw APDU, or state explicitly that they are unsupported in yubikit-swift.
+
+The SDK repository includes sample apps showing complete examples of how to integrate and use its features:
+
+* *OATHSample* - a SwiftUI authenticator app.
+* *PIVTool* (`yubikit-piv-tool`) - a command-line tool for PIV operations.
+* *WebAuthnInterceptorSample* - FIDO2/WebAuthn in a `WKWebView`.
+
+All sample apps are in the link:https://github.com/Yubico/yubikit-swift/tree/main/Samples[Samples directory] of the repository.
+
+NOTE: Apps that communicate with the YubiKey 5Ci over its Lightning connector must be registered with Yubico and Apple (MFi). See the link:/Mobile/iOS/App_Registration_Process/[App Registration Process]. This is not required for NFC or USB-C.
 
 === Get Started
 
-Pick up a https://www.yubico.com/product/yubikey-5ci[YubiKey 5Ci here] or https://www.yubico.com/product/yubikey-5-nfc[YubiKey 5 NFC] if you don’t already have one of these keys. 
+1. Pick up a link:https://www.yubico.com/products/compare-products-series/[YubiKey or a Security Key by Yubico].
 
-Use the https://github.com/YubicoLabs/YubiKit-iOS-Starter[iOS Swift starter app] to learn how to integrate the Yubico SDK for iOS with your app or checkout the https://github.com/Yubico/yubikit-ios/tree/master/YubiKitDemo[Yubico Demo App] provided as part of the iOS SDK.
+2. Add the SDK to your Xcode project with Swift Package Manager, using the repository URL `https://github.com/Yubico/yubikit-swift`.
+
+3. Follow the link:https://yubico.github.io/yubikit-swift/documentation/yubikit/gettingstarted/[Getting Started Guide] to prepare your project and open a connection to a YubiKey.
+
+4. Explore the sample apps listed above to see complete integrations.
+
+The following example, condensed from the SDK's README, connects to a YubiKey over NFC and reads OATH credential codes. See the Getting Started Guide for the complete, up-to-date code.
+
+[source,swift]
+----
+import YubiKit
+
+// Connect to a YubiKey over NFC (a USB-C connection can be used instead).
+let connection = try await NFCSmartCardConnection()
+
+// Open an OATH session on the connection and read the credential codes.
+let session = try await OATHSession.makeSession(connection: connection)
+let codes = try await session.calculateCredentialCodes()
+----
+
+If you are looking for the legacy Objective-C based SDK, see the link:/yubikit-ios/[archive notice]. The https://github.com/YubicoLabs/YubiKit-iOS-Starter[iOS starter app] is a legacy sample built on that archived SDK.
+
+// TODO: Talk with engineering about YubicoLabs/YubiKit-iOS-Starter. No Swift version is planned for now; decide whether to keep linking it, point to the yubikit-swift Samples instead, or drop it.
